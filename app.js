@@ -1,21 +1,24 @@
+import { UI } from "./i18n.js";
+
 const $ = (id) => document.getElementById(id);
 
-/* ---------- levels & constants ---------- */
-const LEVELS = [
-  { n: 1, name: "Friendly", d: "Warm and encouraging. A gentle warm-up.", c: "var(--l1)", who: "Emma" },
-  { n: 2, name: "Professional", d: "A standard interview with follow-ups.", c: "var(--l2)", who: "Alex" },
-  { n: 3, name: "Demanding", d: "Deep questions, cases and curveballs.", c: "var(--l3)", who: "Morgan" },
-  { n: 4, name: "Tough", d: "Skeptical, applies pressure, cuts you off.", c: "var(--l4)", who: "Victor" },
-  { n: 5, name: "Brutal", d: "18+. Rude, swears, interrupts. Stay calm.", c: "var(--l5)", who: "Rex" },
-];
-const LOCALE = { en: "en-US", uk: "uk-UA", pl: "pl-PL", de: "de-DE", es: "es-ES", fr: "fr-FR" };
-const FILLERS = /(^|\s)(um+|uh+|er+|erm|like|you know|basically|actually|kind of|sort of|ну|е+|ем+|типу|короче|ніби|no wiesz|jakby|ähm|halt|eh+|este|bueno|euh|genre|du coup)(?=\s|[,.!?]|$)/gi;
-
-/* ---------- server API ---------- */
+/* ---------- site language ---------- */
 const store = {
   get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
 };
+let ui = UI[store.get("it-ui", "en")] ? store.get("it-ui", "en") : "en";
+const t = (k) => UI[ui][k] ?? UI.en[k];
+
+/* ---------- interviewers ---------- */
+const FACES = ["🌞", "🙂", "🧐", "😤", "👹"];
+const COLORS = ["var(--yellow)", "var(--sky)", "var(--mint)", "var(--orange)", "var(--red)"];
+const P = (n) => ({ n, face: FACES[n - 1], c: COLORS[n - 1], ...t("personas")[n - 1] });
+const LOCALE = { en: "en-US", uk: "uk-UA", pl: "pl-PL", de: "de-DE", es: "es-ES", fr: "fr-FR" };
+const FILLERS = /(^|\s)(um+|uh+|er+|erm|like|you know|basically|actually|kind of|sort of|ну|е+|ем+|типу|короче|ніби|no wiesz|jakby|ähm|halt|eh+|este|bueno|euh|genre|du coup)(?=\s|[,.!?]|$)/gi;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- server API ---------- */
 async function api(path) {
   const res = await fetch("/api/" + path, {
     method: "POST",
@@ -27,14 +30,10 @@ async function api(path) {
   return data;
 }
 function errText(e) {
-  switch (e?.code) {
-    case "code_required": $("codebox").classList.remove("hidden"); return "An access code is required. Enter it on the setup page.";
-    case "rate_limited": return "Too many requests right now. Wait a moment and try again.";
-    case "server_key": return "The server isn't set up yet. Please contact the owner of this trainer.";
-    case "refusal": return "The AI declined to answer that turn.";
-    case "upstream": return "The AI is temporarily unavailable. Try again in a minute.";
-  }
-  return e instanceof TypeError ? "Can't reach the server. Check your connection." : "Something went wrong.";
+  const m = t("err");
+  if (e?.code === "code_required") $("codebox").classList.remove("hidden");
+  if (m[e?.code]) return m[e.code];
+  return e instanceof TypeError ? m.net : m.other;
 }
 
 /* ---------- speech (browser) ---------- */
@@ -51,8 +50,8 @@ const dict = SR && {
     r.onresult = (e) => {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) this.cb.final?.({ text: t.trim() }); else interim += t;
+        const x = e.results[i][0].transcript;
+        if (e.results[i].isFinal) this.cb.final?.({ text: x.trim() }); else interim += x;
       }
       this.cb.partial?.({ text: interim.trim() });
     };
@@ -81,7 +80,7 @@ function speakText(text, lang, level) {
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = LOCALE[lang]; const v = pickVoice(lang); if (v) u.voice = v;
-    u.rate = level >= 4 ? 1.08 : 1; u.pitch = level >= 4 ? 0.9 : 1;
+    u.rate = level >= 4 ? 1.08 : 1; u.pitch = level === 1 ? 1.15 : level >= 4 ? 0.85 : 1;
     u.onend = u.onerror = () => res();
     synth.speak(u);
   });
@@ -91,16 +90,35 @@ synth && synth.getVoices();
 /* ---------- state ---------- */
 let level = 2;
 let cfg, hist = [], askedAt = 0, startAt = 0, firstAt = 0, buf = "", listening = false, busy = false, ended = false;
-let itimer = null, tick = null, interrupted = false, clockT = null, callStart = 0;
+let itimer = null, tick = null, interrupted = false, clockT = null, callStart = 0, loadT = null, lastRes = null;
 
-/* ---------- setup ---------- */
-$("code").value = store.get("it-code", "");
-if (store.get("it-code", "")) $("codebox").classList.remove("hidden");
-$("code").onchange = () => store.set("it-code", $("code").value.trim());
+/* ---------- translation ---------- */
+function applyUI() {
+  document.documentElement.lang = ui;
+  document.title = t("title");
+  document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.dataset.t)));
+  document.querySelectorAll("[data-h]").forEach((e) => (e.innerHTML = t(e.dataset.h)));
+  document.querySelectorAll("[data-ph]").forEach((e) => (e.placeholder = t(e.dataset.ph)));
+  document.querySelectorAll("[data-p]").forEach((e) => (e.textContent = P(+e.dataset.p + 1).name));
+  document.querySelectorAll(".uiswitch").forEach((b) => { b.textContent = t("switchTo"); b.setAttribute("aria-label", t("switchLabel")); });
+  $("capnote").textContent = SR ? t("capnote") : t("capnote_nosr");
+  drawBosses(); drawLevels(); drawHist();
+  if (cfg) uiMic();
+  if (lastRes && !$("res").classList.contains("hidden")) renderRes(lastRes.r, lastRes.n, true);
+}
+document.querySelectorAll(".uiswitch").forEach((b) => (b.onclick = () => { ui = ui === "en" ? "uk" : "en"; store.set("it-ui", ui); applyUI(); }));
 
-$("levels").innerHTML = LEVELS.map((l) => `<button type="button" class="lv" role="radio" data-n="${l.n}" style="--c:${l.c}" aria-checked="${l.n === level}">
-  <span class="meter">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= l.n ? "on" : ""}"></i>`).join("")}</span>
-  <b>${l.name}</b><span>${l.d}</span></button>`).join("");
+/* ---------- home ---------- */
+function drawBosses() {
+  $("bossgrid").innerHTML = [1, 2, 3, 4, 5].map((n) => { const p = P(n); return `<button type="button" class="boss" data-n="${n}" style="--c:${p.c}">
+    <span class="face">${p.face}</span><b>${p.name}</b><span class="vibe">${p.vibe}</span><p>${p.d}</p></button>`; }).join("");
+}
+$("bossgrid").onclick = (e) => { const b = e.target.closest(".boss"); if (!b) return; pickLevel(+b.dataset.n); $("setup").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); };
+
+function drawLevels() {
+  $("levels").innerHTML = [1, 2, 3, 4, 5].map((n) => { const p = P(n); return `<button type="button" class="lv" role="radio" data-n="${n}" style="--c:${p.c}" aria-checked="${n === level}">
+    <span class="face" aria-hidden="true">${p.face}</span><b>${p.name}</b><span class="tag">${p.vibe}</span></button>`; }).join("");
+}
 function pickLevel(n) {
   level = n;
   document.querySelectorAll(".lv").forEach((x) => x.setAttribute("aria-checked", +x.dataset.n === n));
@@ -112,53 +130,77 @@ $("levels").onkeydown = (e) => {
   e.preventDefault(); const n = Math.min(5, Math.max(1, level + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1)));
   pickLevel(n); document.querySelector(`.lv[data-n="${n}"]`).focus();
 };
-try {
-  const s = JSON.parse(store.get("it-cfg2", "{}"));
-  if (s.role) $("role").value = s.role; if (s.about) $("about").value = s.about;
-  if (s.lang) $("lang").value = s.lang; if (s.count) $("count").value = s.count; if (s.voice) $("voice").value = s.voice;
-  if (s.level && s.level < 5) pickLevel(s.level);
-} catch {}
-if (!SR) { $("capnote").textContent = "Voice input needs Chrome or Edge. In this browser you can type your answers."; $("mic").classList.add("hidden"); }
 
 function loadHist() { try { return JSON.parse(store.get("it-hist", "[]")); } catch { return []; } }
 function drawHist() {
   const h = loadHist(); if (!h.length) return;
   $("histbox").classList.remove("hidden");
-  $("hist").innerHTML = h.slice(-20).map((r) => `<i style="height:${Math.max(4, r.s)}%;--c:${LEVELS[r.l - 1].c}" title="${r.s}/100 · ${LEVELS[r.l - 1].name}"></i>`).join("");
-  const best = Math.max(...h.map((r) => r.s)), last = h[h.length - 1];
-  $("histtxt").textContent = `${h.length} interview${h.length > 1 ? "s" : ""} · best ${best}/100 · last ${last.s}/100 (${LEVELS[last.l - 1].name})`;
+  $("hist").innerHTML = h.slice(-20).map((r) => `<i style="height:${Math.max(6, r.s)}%;--c:${COLORS[r.l - 1]}" title="${r.s}/100 · ${P(r.l).name}"></i>`).join("");
+  $("histtxt").textContent = t("hist")(h.length, Math.max(...h.map((r) => r.s)), h[h.length - 1].s);
 }
-drawHist();
+
+$("code").value = store.get("it-code", "");
+if (store.get("it-code", "")) $("codebox").classList.remove("hidden");
+$("code").onchange = () => store.set("it-code", $("code").value.trim());
+if (!SR) $("mic").classList.add("hidden");
+
+applyUI();
+try {
+  const s = JSON.parse(store.get("it-cfg3", "{}"));
+  if (s.role) $("role").value = s.role; if (s.about) $("about").value = s.about;
+  if (s.lang) $("lang").value = s.lang; if (s.count) $("count").value = s.count; if (s.voice) $("voice").value = s.voice;
+  if (s.level && s.level < 5) pickLevel(s.level);
+} catch {}
+
+// scroll-in animations
+// (anything above the bottom edge is revealed, so a fast scroll never skips one)
+if (reduced) document.querySelectorAll(".reveal").forEach((e) => e.classList.add("in"));
+else {
+  let raf = 0;
+  const check = () => { raf = 0; document.querySelectorAll(".reveal:not(.in)").forEach((e) => { if (e.getBoundingClientRect().top < innerHeight * 0.9) e.classList.add("in"); }); };
+  addEventListener("scroll", () => { raf ||= requestAnimationFrame(check); }, { passive: true });
+  addEventListener("resize", check); check();
+}
 
 /* ---------- interview ---------- */
-const L = () => LEVELS[cfg.level - 1];
 const aiTurns = () => hist.filter((h) => h.who === "ai").length;
 function addMsg(who, text, meta) {
   const d = document.createElement("div"); d.className = "msg " + who; d.textContent = text;
   if (meta) { const s = document.createElement("small"); s.textContent = meta; d.appendChild(s); }
   $("log").appendChild(d); $("log").scrollTop = 1e9;
 }
-function setStage(state, txt) { $("who").className = "stage " + (state || ""); $("st").textContent = txt || ""; }
+function setStage(state, txt) {
+  $("who").className = "stage card " + (state || "");
+  $("st").textContent = txt || "";
+  $("typing").classList.toggle("hidden", state !== "thinking");
+  if (state === "thinking") $("said").textContent = "";
+}
 function drawDots() {
   const k = aiTurns();
   $("qdots").innerHTML = Array.from({ length: cfg.count }, (_, i) => `<i class="${i < k - 1 ? "done" : i === k - 1 ? "now" : ""}"></i>`).join("");
-  $("qn").textContent = `Question ${Math.min(Math.max(k, 1), cfg.count)} of ${cfg.count}`;
+  $("qn").textContent = t("qn")(Math.min(Math.max(k, 1), cfg.count), cfg.count);
 }
+function toast(msg) {
+  const e = $("toast"); e.textContent = msg; e.classList.remove("show"); void e.offsetWidth; e.classList.add("show");
+}
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
 function showErr(msg) { $("errtxt").textContent = msg; $("err").classList.remove("hidden"); }
 $("retry").onclick = () => { $("err").classList.add("hidden"); aiTurn(); };
 
+function showSaid(say) { $("said").textContent = say; $("said").classList.remove("new"); void $("said").offsetWidth; $("said").classList.add("new"); }
 async function aiTurn() {
-  busy = true; setStage("thinking", "Thinking…"); $("mic").disabled = true; $("err").classList.add("hidden");
+  busy = true; setStage("thinking", t("thinking")); $("mic").disabled = true; $("err").classList.add("hidden");
   let r;
   try { r = await api("turn"); }
   catch (e) { setStage("", ""); showErr(errText(e)); busy = false; $("mic").disabled = false; return; }
   const say = String(r?.say || "…");
   hist.push({ who: "ai", text: say });
-  $("said").textContent = say; addMsg("ai", say); drawDots();
-  if (cfg.voice === "1" && synth) { setStage("speaking", "Speaking…"); await speakText(say, cfg.lang, cfg.level); }
+  addMsg("ai", say); drawDots();
+  if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); await speakText(say, cfg.lang, cfg.level); }
+  else { setStage("", ""); showSaid(say); }
   busy = false; $("mic").disabled = false;
-  if (r.end || aiTurns() > cfg.count) { ended = true; setStage("", "Interview finished"); setTimeout(evaluate, 900); return; }
-  setStage("", "Your turn"); askedAt = Date.now();
+  if (r.end || aiTurns() > cfg.count) { ended = true; setStage("", t("finished")); setTimeout(evaluate, 1200); return; }
+  setStage("", t("yourturn")); askedAt = Date.now();
 }
 
 function metrics(text) {
@@ -174,7 +216,8 @@ function metrics(text) {
 async function submit(text) {
   text = text.trim(); if (!text || busy || ended) return;
   const m = metrics(text); hist.push({ who: "me", text, m });
-  addMsg("me", text, `${m.latency}s to start${m.dur ? ` · ${m.dur}s` : ""} · ${m.words} words${m.interrupted ? " · cut off" : ""}`);
+  addMsg("me", text, [t("meta_start")(m.latency), t("meta_words")(m.words), m.interrupted ? t("meta_cut") : ""].filter(Boolean).join(" · "));
+  toast(m.interrupted ? t("toast_cut") : pick(t("toasts")));
   buf = ""; firstAt = 0; startAt = 0; interrupted = false; $("live").textContent = "";
   await aiTurn();
 }
@@ -185,9 +228,9 @@ function clearTimers() { clearTimeout(itimer); clearInterval(tick); $("tbar").cl
 function startMic() {
   if (!dict || busy || ended) return;
   synth && synth.cancel();
-  try { dict.start(LOCALE[cfg.lang]); } catch { $("tip").textContent = "Couldn't start the microphone. Try again."; return; }
+  try { dict.start(LOCALE[cfg.lang]); } catch { $("tip").textContent = t("micfail"); return; }
   buf = ""; startAt = Date.now(); firstAt = 0; interrupted = false; listening = true; uiMic();
-  $("live").textContent = "Listening…";
+  $("live").textContent = t("listening");
   const lim = limitSec();
   if (lim) {
     $("tbar").classList.remove("hidden"); $("tfill").style.width = "0";
@@ -198,32 +241,43 @@ function startMic() {
 async function stopMic() {
   clearTimers();
   if (!listening) return; listening = false; uiMic();
-  const partial = $("live").textContent === "Listening…" ? "" : $("live").textContent;
+  const partial = $("live").textContent === t("listening") ? "" : $("live").textContent;
   await dict.stop();
-  const t = (buf.trim() || partial).trim();
-  if (!t) { $("live").textContent = "I didn't catch that. Try again."; return; }
-  submit(t);
+  const x = (buf.trim() || partial).trim();
+  if (!x) { $("live").textContent = t("notcaught"); return; }
+  submit(x);
 }
 function uiMic() {
   $("mic").classList.toggle("on", listening);
-  $("mic").setAttribute("aria-label", listening ? "Finish answer" : "Answer with your voice");
-  $("tip").textContent = listening ? "Listening. Tap again when you're done." : (cfg && cfg.level >= 4 ? `You'll be cut off after ${limitSec()} seconds. Lead with the point.` : "Tap the mic, answer, then tap again. Space works too.");
+  $("tip").textContent = listening ? t("tip_on") : cfg && cfg.level >= 4 ? t("tip_cut")(limitSec()) : t("tip_idle");
 }
 $("mic").onclick = () => (listening ? stopMic() : startMic());
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && !$("iv").classList.contains("hidden") && !["INPUT", "TEXTAREA", "BUTTON", "SELECT"].includes(document.activeElement.tagName) && dict) { e.preventDefault(); $("mic").click(); }
+  if (e.code === "Space" && !$("iv").classList.contains("hidden") && $("breather").classList.contains("hidden") && !["INPUT", "TEXTAREA", "BUTTON", "SELECT"].includes(document.activeElement.tagName) && dict) { e.preventDefault(); $("mic").click(); }
+  if (e.key === "Escape" && !$("breather").classList.contains("hidden")) closeBreather();
 });
 if (dict) {
   dict.onPartial(({ text }) => { if (!firstAt && text) firstAt = Date.now(); if (text || buf) $("live").textContent = (buf + " " + text).trim(); });
   dict.onFinal(({ text }) => { if (!firstAt && text) firstAt = Date.now(); buf = (buf + " " + text).trim(); $("live").textContent = buf; });
   dict.onState(({ reason }) => {
-    if (reason === "not_granted") { listening = false; uiMic(); clearTimers(); $("live").textContent = ""; $("tip").textContent = "Microphone access is blocked. You can type your answers instead."; }
+    if (reason === "not_granted") { listening = false; uiMic(); clearTimers(); $("live").textContent = ""; $("tip").textContent = t("micblocked"); }
   });
 }
 $("tf").onsubmit = (e) => {
   e.preventDefault(); const v = $("ti").value; if (!v.trim()) return;
   if (!askedAt) askedAt = Date.now(); startAt = startAt || Date.now(); $("ti").value = ""; submit(v);
 };
+
+/* breathing break: pauses the answer timer */
+let brT = null;
+$("breathe").onclick = () => {
+  $("breather").classList.remove("hidden");
+  let inhale = true; $("brtxt").textContent = t("br.in");
+  brT = setInterval(() => { inhale = !inhale; $("brtxt").textContent = t(inhale ? "br.in" : "br.out"); }, 4000);
+  $("brclose").focus();
+};
+function closeBreather() { clearInterval(brT); $("breather").classList.add("hidden"); if (!listening) askedAt = Date.now(); }
+$("brclose").onclick = closeBreather;
 
 /* ---------- views ---------- */
 function show(id) {
@@ -237,14 +291,18 @@ function startClock() {
   f(); clockT = setInterval(f, 1000);
 }
 function start() {
-  if (level === 5 && !$("l5ok").checked) { $("l5warn").scrollIntoView({ block: "center", behavior: "smooth" }); $("l5ok").focus(); return; }
-  cfg = { role: $("role").value.trim(), about: $("about").value.trim(), lang: $("lang").value, level, count: +$("count").value, voice: $("voice").value };
-  store.set("it-cfg2", JSON.stringify(cfg));
-  hist = []; ended = false; busy = false; buf = ""; askedAt = 0;
+  if (level === 5 && !$("l5ok").checked) {
+    $("l5warn").scrollIntoView({ block: "center", behavior: "smooth" });
+    $("l5warn").animate([{ transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "none" }], { duration: 300, iterations: 2 });
+    return;
+  }
+  cfg = { role: $("role").value.trim(), about: $("about").value.trim(), lang: $("lang").value, ui, level, count: +$("count").value, voice: $("voice").value };
+  store.set("it-cfg3", JSON.stringify(cfg));
+  hist = []; ended = false; busy = false; buf = ""; askedAt = 0; lastRes = null;
   $("log").replaceChildren(); $("said").textContent = ""; $("live").textContent = ""; $("err").classList.add("hidden");
-  const l = L();
-  $("iv").style.setProperty("--c", l.c); $("lvchip").textContent = `${l.name} · Level ${l.n}`;
-  $("avtxt").textContent = l.who[0]; $("whoname").textContent = `${l.who} · Interviewer`;
+  const p = P(cfg.level);
+  $("iv").style.setProperty("--c", p.c); $("lvchip").textContent = `${p.face} ${p.name}`;
+  $("avtxt").textContent = p.face; $("whoname").textContent = `${p.name} · ${t("interviewer")}`;
   uiMic(); drawDots(); show("iv"); startClock(); aiTurn();
 }
 $("setupform").onsubmit = (e) => { e.preventDefault(); start(); };
@@ -259,41 +317,47 @@ $("stop").onclick = () => {
 async function evaluate() {
   show("res");
   $("resload").classList.remove("hidden"); $("restop").classList.add("hidden"); $("resbody").classList.add("hidden");
-  $("resload").innerHTML = '<span class="spin"></span>Reviewing your interview…';
+  $("resload").replaceChildren(el("span", "🤔", "bigemoji spinmoji"), Object.assign(el("span"), { id: "loadline" }));
+  let i = 0; const lines = t("load"); $("loadline").textContent = lines[0];
+  clearInterval(loadT); loadT = setInterval(() => { i = Math.min(i + 1, lines.length - 1); $("loadline").textContent = lines[i]; }, 2200);
   let r;
   try { r = await api("evaluate"); }
   catch (e) {
-    $("resload").textContent = errText(e) + " ";
-    const b = document.createElement("button"); b.className = "btn btn-sky btn-sm"; b.textContent = "Try again"; b.onclick = evaluate; $("resload").appendChild(b);
+    clearInterval(loadT);
+    $("loadline").textContent = errText(e);
+    const b = el("button", t("retry"), "btn btn-pink btn-sm"); b.onclick = evaluate; $("resload").appendChild(b);
     return;
   }
-  renderRes(r, hist.filter((h) => h.who === "me").length);
+  clearInterval(loadT);
+  const n = hist.filter((h) => h.who === "me").length;
+  lastRes = { r, n };
+  renderRes(r, n);
 }
 const col = (s) => (s >= 80 ? "var(--l1)" : s >= 65 ? "var(--l2)" : s >= 50 ? "var(--l3)" : s >= 35 ? "var(--l4)" : "var(--l5)");
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(+v || 0)));
 function el(tag, txt, cls) { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; }
 function countUp(node, to) {
-  const t0 = performance.now(), dur = 1100;
-  const f = (t) => { const p = Math.min(1, (t - t0) / dur); node.textContent = Math.round(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); };
+  if (reduced) { node.textContent = to; return; }
+  const t0 = performance.now(), dur = 1200;
+  const f = (now) => { const p = Math.min(1, (now - t0) / dur); node.textContent = Math.round(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); };
   requestAnimationFrame(f);
 }
-function renderRes(r, n) {
+function renderRes(r, n, quiet) {
   const s = clamp(r.overall);
   $("resload").classList.add("hidden"); $("restop").classList.remove("hidden"); $("resbody").classList.remove("hidden");
-  $("restop").style.setProperty("--sc", col(s));
-  $("ringval").style.strokeDashoffset = 326.7;
-  requestAnimationFrame(() => requestAnimationFrame(() => { $("ringval").style.strokeDashoffset = 326.7 * (1 - s / 100); }));
-  countUp($("big"), s);
+  $("scorebadge").style.setProperty("--sc", col(s));
+  if (quiet) $("big").textContent = s; else countUp($("big"), s);
+  $("restitle").textContent = t("titles").find(([min]) => s >= min)[1];
   $("verdict").textContent = r.verdict || "";
-  $("resmeta").textContent = `${cfg.role || "General interview"} · ${L().name} · ${n} answer${n === 1 ? "" : "s"}`;
+  $("resmeta").textContent = t("meta")(cfg.role, `${P(cfg.level).face} ${P(cfg.level).name}`, n);
 
   $("cats").replaceChildren();
   const bars = [];
   (r.categories || []).forEach((c) => {
     const v = clamp(c.score);
-    const d = el("div", null, "cat"), t = el("div", null, "top"); t.append(el("span", c.name), el("span", v + "/100"));
+    const d = el("div", null, "cat"), top = el("div", null, "top"); top.append(el("span", c.name), el("span", v + "/100"));
     const b = el("div", null, "bar"), i = el("i"); i.style.background = col(v); b.append(i); bars.push([i, v]);
-    d.append(t, b, el("p", c.comment || "")); $("cats").append(d);
+    d.append(top, b, el("p", c.comment || "")); $("cats").append(d);
   });
   requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(([i, v]) => (i.style.width = v + "%"))));
 
@@ -302,21 +366,46 @@ function renderRes(r, n) {
     const b = el("div", null, "rc"); b.style.setProperty("--k", k);
     b.append(el("h3", title)); const u = el("ul"); (items || []).forEach((x) => u.append(el("li", x))); b.append(u); $("boxes").append(b);
   };
-  card("What went well", "var(--l1)", r.strengths);
-  card("What to work on", "var(--l4)", r.improve);
+  card(t("went"), "var(--mint)", r.strengths);
+  card(t("work"), "var(--yellow)", r.improve);
   if (r.rewrite) {
-    const b = el("div", null, "rc"); b.style.setProperty("--k", "var(--l2)");
-    b.append(el("h3", "A stronger answer"), el("p", r.rewrite.question, "q"));
-    const o = el("div", null, "ans"); o.append(el("b", "You said"), el("p", r.rewrite.original || ""));
-    const g = el("div", null, "ans better"); g.append(el("b", "Try instead"), el("p", r.rewrite.better || ""));
+    const b = el("div", null, "rc"); b.style.setProperty("--k", "var(--sky)");
+    b.append(el("h3", t("stronger")), el("p", r.rewrite.question, "q"));
+    const o = el("div", null, "ans"); o.append(el("b", t("yousaid")), el("p", r.rewrite.original || ""));
+    const g = el("div", null, "ans better"); g.append(el("b", t("tryinstead")), el("p", r.rewrite.better || ""));
     b.append(o, g); $("boxes").append(b);
   }
-  card("Phrases to keep handy", "var(--pink)", r.phrases);
+  card(t("phrases"), "var(--grape)", r.phrases);
+  $("harder").classList.toggle("hidden", cfg.level >= 5);
+  if (quiet) return;
 
   const h = loadHist(); h.push({ s, l: cfg.level, d: Date.now() }); store.set("it-hist", JSON.stringify(h.slice(-100)));
   drawHist();
-  $("harder").classList.toggle("hidden", cfg.level >= 5);
+  setTimeout(() => confetti(s >= 70 ? 180 : s >= 45 ? 90 : 40), 500);
 }
+
+/* ---------- confetti ---------- */
+function confetti(count) {
+  if (reduced) return;
+  const c = $("confetti"), x = c.getContext("2d");
+  const W = (c.width = innerWidth), H = (c.height = innerHeight);
+  const colors = ["#ff6b9d", "#ffd84d", "#6fe0b0", "#7cc8ff", "#b69cff", "#ff9a5a"];
+  const ps = Array.from({ length: count }, () => ({
+    x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.3, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 6,
+    r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3, w: 8 + Math.random() * 8, h: 5 + Math.random() * 6, c: colors[(Math.random() * colors.length) | 0],
+  }));
+  const t0 = performance.now();
+  const f = (now) => {
+    x.clearRect(0, 0, W, H);
+    ps.forEach((p) => {
+      p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore();
+    });
+    if (now - t0 < 4000) requestAnimationFrame(f); else x.clearRect(0, 0, W, H);
+  };
+  requestAnimationFrame(f);
+}
+
 $("again").onclick = () => { pickLevel(cfg.level); if (level === 5) $("l5ok").checked = true; start(); };
 $("harder").onclick = () => {
   pickLevel(Math.min(5, cfg.level + 1));
