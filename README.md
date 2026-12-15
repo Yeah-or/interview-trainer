@@ -2,7 +2,7 @@
 
 Голосовий тренажер співбесід з AI-інтерв'юером. Ви говорите з ним, як на справжньому дзвінку, а в кінці отримуєте оцінку за 100-бальною шкалою і розбір відповідей.
 
-**Відкрити:** https://yeah-or.github.io/interview-trainer/
+**Відкрити:** https://interview-trainer-sigma-wheat.vercel.app/
 
 ## Можливості
 
@@ -22,22 +22,34 @@
 ## Що потрібно
 
 - **Браузер Chrome або Edge.** Мікрофон і розпізнавання мови працюють через Web Speech API. В інших браузерах можна відповідати текстом.
-- **Ключ Claude API** з [platform.claude.com](https://platform.claude.com/settings/keys). Його вводять на сторінці. Ключ зберігається тільки у вашому браузері (localStorage) і надсилається лише до Anthropic. Одна співбесіда коштує орієнтовно $0.05–0.30.
-
-> Не відкривайте тренажер із вашим ключем на чужому комп'ютері: ключ лишиться в тому браузері.
+- Тестувальникам більше нічого не треба: ключ API лежить на сервері.
 
 ## Як влаштовано
 
-Статичний сайт без сервера: `index.html`, `style.css`, `app.js`.
+- `index.html`, `style.css`, `app.js`: сторінка. Розпізнавання мови (`SpeechRecognition`) і голос інтерв'юера (`speechSynthesis`) працюють у браузері безкоштовно.
+- `api/turn.js`: наступна репліка інтерв'юера. `api/evaluate.js`: фінальна оцінка.
+- `lib/core.js`: промпти, перевірка вхідних даних, ліміти. AI: **Claude Haiku 5.5** через [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript), відповіді у форматі JSON за схемою.
+- Хостинг: Vercel (безкоштовний тариф). Кожен push у `main` автоматично оновлює сайт.
 
-- AI: Claude Opus 5.5 через [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) прямо з браузера; відповіді у форматі JSON за схемою.
-- Розпізнавання мови: `SpeechRecognition` браузера.
-- Голос інтерв'юера: `speechSynthesis` браузера.
+## Налаштування Vercel (змінні середовища)
+
+| Змінна | Обов'язкова | Що це |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | так | Ключ Claude API з platform.claude.com |
+| `ACCESS_CODE` | ні | Якщо задати, тренажер працюватиме лише з цим кодом (для закритого тесту) |
+
+Ліміти на одну IP-адресу: 80 реплік і 8 оцінок на годину. Жорсткий ліміт витрат варто поставити в Anthropic: platform.claude.com → Settings → Limits.
+
+Орієнтовна вартість на Haiku 5.5: менше $0.01 за співбесіду.
 
 ## Запуск локально
 
+Потрібен Node 20+ і [Vercel CLI](https://vercel.com/docs/cli):
+
 ```bash
-python3 -m http.server 8000
+npm install
 ```
 
-Потім відкрийте http://localhost:8000.
+```bash
+vercel dev
+```
