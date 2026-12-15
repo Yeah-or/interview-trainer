@@ -1,4 +1,5 @@
 import { UI } from "./i18n.js";
+import { mountAvatar, avatarSVG } from "./avatars.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,7 +13,7 @@ const t = (k) => UI[ui][k] ?? UI.en[k];
 
 /* ---------- interviewers ---------- */
 const FACES = ["🌞", "🙂", "🧐", "😤", "👹"];
-const COLORS = ["var(--yellow)", "var(--sky)", "var(--mint)", "var(--orange)", "var(--red)"];
+const COLORS = ["var(--sun)", "var(--blue2)", "var(--lilac)", "var(--slate)", "var(--red)"];
 const P = (n) => ({ n, face: FACES[n - 1], c: COLORS[n - 1], ...t("personas")[n - 1] });
 const LOCALE = { en: "en-US", uk: "uk-UA", pl: "pl-PL", de: "de-DE", es: "es-ES", fr: "fr-FR" };
 const FILLERS = /(^|\s)(um+|uh+|er+|erm|like|you know|basically|actually|kind of|sort of|ну|е+|ем+|типу|короче|ніби|no wiesz|jakby|ähm|halt|eh+|este|bueno|euh|genre|du coup)(?=\s|[,.!?]|$)/gi;
@@ -90,6 +91,7 @@ synth && synth.getVoices();
 /* ---------- state ---------- */
 let level = 2;
 let cfg, hist = [], askedAt = 0, startAt = 0, firstAt = 0, buf = "", listening = false, busy = false, ended = false;
+let av = null, bossAvs = [], heroAv = null;
 let itimer = null, tick = null, interrupted = false, clockT = null, callStart = 0, loadT = null, lastRes = null;
 
 /* ---------- translation ---------- */
@@ -109,15 +111,20 @@ function applyUI() {
 document.querySelectorAll(".uiswitch").forEach((b) => (b.onclick = () => { ui = ui === "en" ? "uk" : "en"; store.set("it-ui", ui); applyUI(); }));
 
 /* ---------- home ---------- */
+var revealCheck;
 function drawBosses() {
-  $("bossgrid").innerHTML = [1, 2, 3, 4, 5].map((n) => { const p = P(n); return `<button type="button" class="boss" data-n="${n}" style="--c:${p.c}">
-    <span class="face">${p.face}</span><b>${p.name}</b><span class="vibe">${p.vibe}</span><p>${p.d}</p></button>`; }).join("");
+  bossAvs.forEach((x) => x.destroy());
+  $("bossgrid").innerHTML = [1, 2, 3, 4, 5].map((n) => { const p = P(n); return `<button type="button" class="boss reveal" data-n="${n}" style="--c:${p.c};transition-delay:${(n - 1) * 0.06}s">
+    <div class="bossav"></div><div class="bossinfo"><b>${p.name}</b><span class="vibe">${p.vibe}</span><p>${p.d}</p></div></button>`; }).join("");
+  bossAvs = [...document.querySelectorAll(".bossav")].map((el, i) => mountAvatar(el, i + 1));
+  document.querySelectorAll(".boss").forEach((b, i) => (b.onmouseenter = () => bossAvs[i].mood()));
+  revealCheck?.();
 }
 $("bossgrid").onclick = (e) => { const b = e.target.closest(".boss"); if (!b) return; pickLevel(+b.dataset.n); $("setup").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); };
 
 function drawLevels() {
   $("levels").innerHTML = [1, 2, 3, 4, 5].map((n) => { const p = P(n); return `<button type="button" class="lv" role="radio" data-n="${n}" style="--c:${p.c}" aria-checked="${n === level}">
-    <span class="face" aria-hidden="true">${p.face}</span><b>${p.name}</b><span class="tag">${p.vibe}</span></button>`; }).join("");
+    <span class="face" aria-hidden="true">${avatarSVG(n)}</span><b>${p.name}</b><span class="tag">${p.vibe}</span></button>`; }).join("");
 }
 function pickLevel(n) {
   level = n;
@@ -145,6 +152,14 @@ $("code").onchange = () => store.set("it-code", $("code").value.trim());
 if (!SR) $("mic").classList.add("hidden");
 
 applyUI();
+heroAv = mountAvatar($("heroav"), 1);
+let heroK = 0;
+setInterval(() => {
+  heroK = (heroK + 1) % 2;
+  const b = $("herobub"); b.dataset.t = heroK ? "cd.b3" : "cd.b1"; b.textContent = t(b.dataset.t);
+  b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
+  heroAv.mood(); heroAv.talk(true); setTimeout(() => heroAv.talk(false), 1800);
+}, 4200);
 try {
   const s = JSON.parse(store.get("it-cfg3", "{}"));
   if (s.role) $("role").value = s.role; if (s.about) $("about").value = s.about;
@@ -157,7 +172,7 @@ try {
 if (reduced) document.querySelectorAll(".reveal").forEach((e) => e.classList.add("in"));
 else {
   let raf = 0;
-  const check = () => { raf = 0; document.querySelectorAll(".reveal:not(.in)").forEach((e) => { if (e.getBoundingClientRect().top < innerHeight * 0.9) e.classList.add("in"); }); };
+  const check = (revealCheck = () => { raf = 0; document.querySelectorAll(".reveal:not(.in)").forEach((e) => { if (e.getBoundingClientRect().top < innerHeight * 0.9) e.classList.add("in"); }); });
   addEventListener("scroll", () => { raf ||= requestAnimationFrame(check); }, { passive: true });
   addEventListener("resize", check); check();
 }
@@ -189,15 +204,16 @@ $("retry").onclick = () => { $("err").classList.add("hidden"); aiTurn(); };
 
 function showSaid(say) { $("said").textContent = say; $("said").classList.remove("new"); void $("said").offsetWidth; $("said").classList.add("new"); }
 async function aiTurn() {
-  busy = true; setStage("thinking", t("thinking")); $("mic").disabled = true; $("err").classList.add("hidden");
+  busy = true; setStage("thinking", t("thinking")); av?.think(true); $("mic").disabled = true; $("err").classList.add("hidden");
   let r;
   try { r = await api("turn"); }
   catch (e) { setStage("", ""); showErr(errText(e)); busy = false; $("mic").disabled = false; return; }
   const say = String(r?.say || "…");
   hist.push({ who: "ai", text: say });
   addMsg("ai", say); drawDots();
-  if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); await speakText(say, cfg.lang, cfg.level); }
-  else { setStage("", ""); showSaid(say); }
+  av?.think(false); av?.mood(r.mood);
+  if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); av?.talk(true); await speakText(say, cfg.lang, cfg.level); av?.talk(false); }
+  else { setStage("", ""); showSaid(say); const a0 = av; a0?.talk(true); setTimeout(() => a0?.talk(false), Math.min(6000, 600 + say.split(/\s+/).length * 230)); }
   busy = false; $("mic").disabled = false;
   if (r.end || aiTurns() > cfg.count) { ended = true; setStage("", t("finished")); setTimeout(evaluate, 1200); return; }
   setStage("", t("yourturn")); askedAt = Date.now();
@@ -218,6 +234,8 @@ async function submit(text) {
   const m = metrics(text); hist.push({ who: "me", text, m });
   addMsg("me", text, [t("meta_start")(m.latency), t("meta_words")(m.words), m.interrupted ? t("meta_cut") : ""].filter(Boolean).join(" · "));
   toast(m.interrupted ? t("toast_cut") : pick(t("toasts")));
+  av?.react(m);
+  await new Promise((ok) => setTimeout(ok, 1300));
   buf = ""; firstAt = 0; startAt = 0; interrupted = false; $("live").textContent = "";
   await aiTurn();
 }
@@ -231,10 +249,11 @@ function startMic() {
   try { dict.start(LOCALE[cfg.lang]); } catch { $("tip").textContent = t("micfail"); return; }
   buf = ""; startAt = Date.now(); firstAt = 0; interrupted = false; listening = true; uiMic();
   $("live").textContent = t("listening");
+  av?.listen(0);
   const lim = limitSec();
   if (lim) {
     $("tbar").classList.remove("hidden"); $("tfill").style.width = "0";
-    tick = setInterval(() => { $("tfill").style.width = Math.min(100, (Date.now() - startAt) / lim / 10) + "%"; }, 250);
+    tick = setInterval(() => { const f = (Date.now() - startAt) / lim / 1000; $("tfill").style.width = Math.min(100, f * 100) + "%"; av?.listen(f); }, 250);
     itimer = setTimeout(() => { interrupted = true; stopMic(); }, lim * 1000);
   }
 }
@@ -244,7 +263,7 @@ async function stopMic() {
   const partial = $("live").textContent === t("listening") ? "" : $("live").textContent;
   await dict.stop();
   const x = (buf.trim() || partial).trim();
-  if (!x) { $("live").textContent = t("notcaught"); return; }
+  if (!x) { av?.listen(null); $("live").textContent = t("notcaught"); return; }
   submit(x);
 }
 function uiMic() {
@@ -302,7 +321,8 @@ function start() {
   $("log").replaceChildren(); $("said").textContent = ""; $("live").textContent = ""; $("err").classList.add("hidden");
   const p = P(cfg.level);
   $("iv").style.setProperty("--c", p.c); $("lvchip").textContent = `${p.face} ${p.name}`;
-  $("avtxt").textContent = p.face; $("whoname").textContent = `${p.name} · ${t("interviewer")}`;
+  av?.destroy(); av = mountAvatar($("stagebox"), cfg.level);
+  $("whoname").textContent = `${p.name} · ${t("interviewer")}`;
   uiMic(); drawDots(); show("iv"); startClock(); aiTurn();
 }
 $("setupform").onsubmit = (e) => { e.preventDefault(); start(); };
@@ -315,6 +335,7 @@ $("stop").onclick = () => {
 
 /* ---------- evaluation ---------- */
 async function evaluate() {
+  av?.destroy(); av = null;
   show("res");
   $("resload").classList.remove("hidden"); $("restop").classList.add("hidden"); $("resbody").classList.add("hidden");
   $("resload").replaceChildren(el("span", "🤔", "bigemoji spinmoji"), Object.assign(el("span"), { id: "loadline" }));
@@ -325,7 +346,7 @@ async function evaluate() {
   catch (e) {
     clearInterval(loadT);
     $("loadline").textContent = errText(e);
-    const b = el("button", t("retry"), "btn btn-pink btn-sm"); b.onclick = evaluate; $("resload").appendChild(b);
+    const b = el("button", t("retry"), "btn btn-primary btn-sm"); b.onclick = evaluate; $("resload").appendChild(b);
     return;
   }
   clearInterval(loadT);

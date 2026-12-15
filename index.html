@@ -7,12 +7,13 @@
 <meta name="description" content="A judgement-free place to practice job interviews with a friendly AI. Mess up as much as you like, then get a score and tips. Five interviewers, from golden retriever to boss from hell.">
 <meta property="og:title" content="Interview Trainer">
 <meta property="og:description" content="Interviews are scary. Practice ones aren't.">
-<meta name="theme-color" content="#ffd84d">
+<meta name="theme-color" content="#2f5bff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A4%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="avatars.css">
 <script>if (location.hostname.endsWith("github.io")) location.replace("https://interview-trainer-sigma-wheat.vercel.app/");</script>
 </head>
 <body>
@@ -20,30 +21,28 @@
 <!-- ============ HOME ============ -->
 <div id="home">
 <header class="hero">
- <span class="float f1" aria-hidden="true">🎤</span><span class="float f2" aria-hidden="true">✨</span><span class="float f3" aria-hidden="true">💬</span><span class="float f4" aria-hidden="true">🧠</span><span class="float f5" aria-hidden="true">☕</span>
+ <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="grid-bg"></div>
  <nav class="nav wrap">
   <a class="brand" href="#" aria-label="Interview Trainer"><span class="logo">🎤</span>Interview Trainer</a>
   <div class="navlinks"><a href="#how" data-t="nav.how">How it works</a><a href="#bosses" data-t="nav.bosses">Meet the bosses</a><button class="btn btn-white btn-sm uiswitch" type="button">🇺🇦 УКР</button><a class="btn btn-ink btn-sm hide-sm" href="#setup" data-t="nav.cta">Let's practice</a></div>
  </nav>
  <div class="wrap herogrid">
   <div class="herocopy">
-   <p class="sticker tilt-l" data-t="hero.sticker">100% judgement-free zone ✌️</p>
+   <p class="sticker" data-t="hero.sticker">100% judgement-free zone ✌️</p>
    <h1 data-h="hero.h1">Interviews are scary. <br><span class="hl">Practice ones aren't.</span></h1>
    <p class="lead" data-t="hero.lead">Chat with an AI interviewer, stumble as much as you like and get a score with friendly tips at the end. Nobody's watching. Promise. 🤞</p>
-   <div class="herocta"><a class="btn btn-pink btn-lg-ish wiggle" href="#setup" data-t="hero.cta1">Let's goooo 🚀</a><a class="btn btn-white" href="#how" data-t="hero.cta2">Wait, how does it work?</a></div>
+   <div class="herocta"><a class="btn btn-primary btn-lg2" href="#setup" data-t="hero.cta1">Let's goooo 🚀</a><a class="btn btn-white" href="#how" data-t="hero.cta2">Wait, how does it work?</a></div>
    <ul class="ticks"><li data-t="tick1">No sign-up</li><li data-t="tick2">No judgement</li><li data-t="tick3">Mistakes welcome</li></ul>
   </div>
 
-  <div class="chatdemo" aria-hidden="true">
-   <div class="cd-head"><span class="cd-av">🌞</span><div><b data-p="0">Sunny Sam</b><small data-t="cd.sub">your interviewer · online</small></div><span class="cd-live">LIVE</span></div>
-   <div class="cd-body">
-    <p class="bub ai b1" data-t="cd.b1">So… tell me about yourself 👀</p>
-    <p class="bub me b2" data-t="cd.b2">uhh… I like computers?</p>
-    <p class="bub ai b3" data-t="cd.b3">Honestly? Relatable 😄 What do you like building on them?</p>
-    <p class="bub me b4" data-t="cd.b4">Ooh, okay, so last year I made…</p>
-    <p class="typing b5"><i></i><i></i><i></i></p>
+  <div class="preview reveal" aria-hidden="true">
+   <div class="pv-frame">
+    <div class="pv-stage" id="heroav"></div>
+    <div class="pv-top"><span class="pv-live"><i></i>LIVE</span><span class="pv-name"><b data-p="0">Sunny Sam</b><small data-t="cd.sub"></small></span></div>
+    <div class="pv-say"><p id="herobub" data-t="cd.b1"></p></div>
    </div>
-   <div class="cd-score tilt-r"><b>82</b><span data-h="cd.score">/100<br>vibes: immaculate</span></div>
+   <p class="pv-me" data-t="cd.b2"></p>
+   <div class="pv-score"><b>82</b><span data-h="cd.score"></span></div>
   </div>
  </div>
  <div class="marquee" aria-hidden="true"><div class="mq"><span data-t="mq1"></span><span>✦</span><span data-t="mq2"></span><span>✦</span><span data-t="mq3"></span><span>✦</span><span data-t="mq4"></span><span>✦</span><span data-t="mq1"></span><span>✦</span><span data-t="mq2"></span><span>✦</span><span data-t="mq3"></span><span>✦</span><span data-t="mq4"></span><span>✦</span></div></div>
@@ -108,7 +107,7 @@
      <select id="voice"><option value="1" data-t="voice.1"></option><option value="0" data-t="voice.0"></option></select></div>
    </div>
 
-   <button class="btn btn-pink btn-lg wiggle" id="go" type="submit" data-t="go">Start the interview 🎤</button>
+   <button class="btn btn-primary btn-lg" id="go" type="submit" data-t="go">Start the interview 🎤</button>
    <p class="hint center" id="capnote"></p>
   </form>
  </div>
@@ -126,10 +125,9 @@
  </div>
 
  <div class="stagewrap">
-  <main class="stage card" id="who">
-   <div class="av" id="av"><span id="avtxt">🙂</span></div>
-   <p class="who-name" id="whoname"></p>
-   <p class="status" id="st" aria-live="polite"></p>
+  <main class="stage" id="who">
+   <div class="stagebox" id="stagebox"></div>
+   <div class="stagetop"><span class="who-name" id="whoname"></span><span class="status" id="st" aria-live="polite"></span></div>
    <div class="saybubble"><p class="said" id="said"></p><p class="typing hidden" id="typing"><i></i><i></i><i></i></p></div>
    <div class="err hidden" id="err"><span id="errtxt"></span><button class="btn btn-sm btn-ink" id="retry" type="button" data-t="retry">Try again</button></div>
   </main>
@@ -166,7 +164,7 @@
    <div id="resload" class="resload"><span class="bigemoji spinmoji">🤔</span><span id="loadline"></span></div>
    <div id="restop" class="restop hidden">
     <div class="scorebadge" id="scorebadge"><b id="big">0</b><span>/100</span></div>
-    <div><p class="sticker tilt-l" id="restitle"></p><h1 id="verdict"></h1><p class="resmeta" id="resmeta"></p></div>
+    <div><p class="sticker" id="restitle"></p><h1 id="verdict"></h1><p class="resmeta" id="resmeta"></p></div>
    </div>
   </div>
  </header>
@@ -176,7 +174,7 @@
    <div class="cats" id="cats"></div>
    <div class="cards" id="boxes"></div>
    <div class="actions">
-    <button class="btn btn-pink wiggle" id="again" type="button" data-t="again">Run it back 🔁</button>
+    <button class="btn btn-primary" id="again" type="button" data-t="again">Run it back 🔁</button>
     <button class="btn btn-ink" id="harder" type="button" data-t="harder">Bring a tougher boss 😤</button>
     <button class="btn btn-white" id="home-btn" type="button" data-t="homebtn">Change settings</button>
    </div>

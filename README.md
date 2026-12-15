@@ -15,6 +15,7 @@ A friendly, judgement-free place to practice job interviews out loud with an AI 
   4. **Grumpy Greg:** skeptical, applies pressure, cuts you off after 70 seconds.
   5. **Boss From Hell (18+):** rude, swears, cuts you off after 35 seconds. A composure test. It only attacks the substance of your answers, never your speech or accent.
 - **Score out of 100** across seven skills: confidence, speech clarity, structure, competence, overall ability, courtesy and composure under pressure.
+- **Animated interviewers:** each one is a cartoon character with their own live scene (sunny garden, glass office, lab, gloomy Monday office, hell HQ). The AI picks one of 24 emotions for every line, and each emotion mixes random brows, eyes, mouth, body moves and effects, so reactions rarely repeat. Greg and the Boss add meltdowns: steam, veins, table slams, lightning and flames.
 - **Feedback:** strengths, things to work on, a stronger version of your weakest answer and ready-made phrases.
 - **Site language:** English or Ukrainian (switch in the top bar). The feedback report follows the site language.
 - **Interview language,** chosen separately: English, Ukrainian, Polish, German, Spanish or French.
@@ -28,7 +29,7 @@ A friendly, judgement-free place to practice job interviews out loud with an AI 
 
 ## How it works
 
-- `index.html`, `style.css`, `app.js`, `i18n.js` (interface strings): the front end. Speech recognition (`SpeechRecognition`) and the interviewer's voice (`speechSynthesis`) run in the browser at no cost.
+- `index.html`, `style.css`, `app.js`, `i18n.js` (interface strings), `avatars.js` + `avatars.css` (characters, scenes, emotions): the front end. Speech recognition (`SpeechRecognition`) and the interviewer's voice (`speechSynthesis`) run in the browser at no cost.
 - `api/turn.js`: the interviewer's next line. `api/evaluate.js`: the final score.
 - `lib/core.js`: prompts, input validation and rate limits. The model is **Claude Haiku 5.5**, called through the [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) with JSON-schema structured output. Prompts are built on the server, so the key can only be used to run interviews.
 - Hosting: Vercel (free Hobby plan). Every push to `main` redeploys the site.
