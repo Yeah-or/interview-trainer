@@ -21,10 +21,10 @@
 <!-- SETUP -->
 <div id="setup">
 <section>
-<div class="box" id="keybox">
- <label for="key">Ключ Claude API</label>
- <div class="row" style="flex-wrap:nowrap"><input id="key" type="password" placeholder="sk-ant-…" autocomplete="off"><button class="ghost" id="keysave" type="button">Зберегти</button></div>
- <p class="note" style="margin:8px 0 0">Ключ зберігається лише у вашому браузері й надсилається тільки до Anthropic. Отримати його можна на <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Одна співбесіда коштує орієнтовно $0.05–0.30.</p>
+<div class="box hidden" id="codebox" style="margin-bottom:18px">
+ <label for="code">Код доступу</label>
+ <input id="code" autocomplete="off" placeholder="Код, який вам надіслали">
+ <p class="note" style="margin:8px 0 0">Тренажер поки працює за запрошеннями. Код запам'ятається в цьому браузері.</p>
 </div>
 
 <div class="grid">

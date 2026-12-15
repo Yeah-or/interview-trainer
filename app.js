@@ -1,79 +1,42 @@
-import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.15.0";
-
 const $ = (id) => document.getElementById(id);
-const MODEL = "claude-opus-5-5";
 
 /* ---------- levels & constants ---------- */
 const LEVELS = [
-  { n: 1, name: "Дружній", d: "Теплий, підбадьорює, прості запитання. Для розминки.", c: "var(--l1)",
-    p: "Ти дуже дружній і теплий інтерв'юер. Підбадьорюєш кандидата, хвалиш за спроби, ставиш прості й зрозумілі запитання, даєш час подумати. Якщо кандидат губиться, м'яко допомагаєш навідним запитанням." },
-  { n: 2, name: "Діловий", d: "Звичайна співбесіда: ввічливо, по суті, з уточненнями.", c: "var(--l2)",
-    p: "Ти звичайний ввічливий діловий інтерв'юер. Нейтральний тон. Стандартні запитання (про досвід, проєкти, мотивацію, навички) і логічні уточнення до відповідей." },
-  { n: 3, name: "Вимогливий", d: "Глибокі запитання, кейси, несподівані повороти.", c: "var(--l3)",
-    p: "Ти вимогливий досвідчений інтерв'юер. Копаєш глибоко: просиш конкретні приклади, цифри, деталі. Ставиш технічні запитання і кейси, часом несподівані запитання (\"Скільки настроювачів піаніно в Києві?\", \"Що ви зробите, якщо…\"). Розмиті відповіді не приймаєш, перепитуєш." },
-  { n: 4, name: "Жорсткий", d: "Скептичний, тисне, перебиває довгі відповіді.", c: "var(--l4)",
-    p: "Ти жорсткий скептичний інтерв'юер. Холодний тон, мало емоцій. Сумніваєшся у відповідях (\"Не переконали.\", \"Це звучить як завчене.\"), тиснеш, ставиш незручні запитання (слабкі сторони, провали, чому вас мають взяти, про зарплату). Якщо кандидата перебили, кажеш, що відповідь затягнута, і рухаєшся далі. Без грубощів і без мату." },
-  { n: 5, name: "Пекельний", d: "18+. Грубий, матюкається, перебиває. Тест на спокій.", c: "var(--l5)",
-    p: "Ти пекельний стрес-інтерв'юер, перебільшена карикатура найгіршого боса. Грубий, зверхній, саркастичний, нетерплячий. Ненормативна лексика ДОЗВОЛЕНА: кандидат свідомо обрав цей режим, щоб тренувати стресостійкість. Перебиваєш, знецінюєш відповіді, провокуєш, удаєш, що тобі нудно. АЛЕ ти все одно інтерв'юер: кожна репліка містить реальне запитання по суті посади. Якщо кандидат відповідає спокійно і по суті, можеш неохоче визнати це." },
+  { n: 1, name: "Дружній", d: "Теплий, підбадьорює, прості запитання. Для розминки.", c: "var(--l1)" },
+  { n: 2, name: "Діловий", d: "Звичайна співбесіда: ввічливо, по суті, з уточненнями.", c: "var(--l2)" },
+  { n: 3, name: "Вимогливий", d: "Глибокі запитання, кейси, несподівані повороти.", c: "var(--l3)" },
+  { n: 4, name: "Жорсткий", d: "Скептичний, тисне, перебиває довгі відповіді.", c: "var(--l4)" },
+  { n: 5, name: "Пекельний", d: "18+. Грубий, матюкається, перебиває. Тест на спокій.", c: "var(--l5)" },
 ];
-const LANG = { uk: "українська", en: "англійська (English)", pl: "польська (Polski)", de: "німецька (Deutsch)" };
 const LOCALE = { uk: "uk-UA", en: "en-US", pl: "pl-PL", de: "de-DE" };
-const CATS = ["Впевненість", "Якість мовлення", "Структура думок", "Компетентність", "Загальні здібності", "Ввічливість і приємність", "Стресостійкість"];
 const FILLERS = /(^|\s)(ну|е+|ее+|ем+|типу|короче|як би|ніби|значить|um+|uh+|er+|like|you know|basically|actually|kind of|sort of|no wiesz|jakby)(?=\s|[,.!?]|$)/gi;
 
-/* ---------- Claude API ---------- */
+/* ---------- server API ---------- */
 const store = {
   get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
 };
-let client = null;
-function makeClient() {
-  const key = store.get("it-key", "");
-  client = key ? new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true }) : null;
-}
-makeClient();
-
-const TURN_SCHEMA = {
-  type: "object", additionalProperties: false, required: ["say", "end"],
-  properties: { say: { type: "string" }, end: { type: "boolean" } },
-};
-const EVAL_SCHEMA = {
-  type: "object", additionalProperties: false,
-  required: ["overall", "verdict", "categories", "strengths", "improve", "rewrite", "phrases"],
-  properties: {
-    overall: { type: "integer" },
-    verdict: { type: "string" },
-    categories: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "score", "comment"],
-      properties: { name: { type: "string" }, score: { type: "integer" }, comment: { type: "string" } } } },
-    strengths: { type: "array", items: { type: "string" } },
-    improve: { type: "array", items: { type: "string" } },
-    rewrite: { type: "object", additionalProperties: false, required: ["question", "original", "better"],
-      properties: { question: { type: "string" }, original: { type: "string" }, better: { type: "string" } } },
-    phrases: { type: "array", items: { type: "string" } },
-  },
-};
-
-async function askJSON(prompt, schema, effort) {
-  const response = await client.beta.messages.create({
-    model: MODEL,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort, format: { type: "json_schema", schema } },
-    messages: [{ role: "user", content: prompt }],
+async function api(path) {
+  const res = await fetch("/api/" + path, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-access-code": store.get("it-code", "") },
+    body: JSON.stringify({ cfg, hist }),
   });
-  if (response.stop_reason === "refusal") throw Object.assign(new Error("refusal"), { kind: "refusal" });
-  const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  return JSON.parse(text);
+  let data = null; try { data = await res.json(); } catch {}
+  if (!res.ok) throw Object.assign(new Error("api"), { code: data?.error || "http_" + res.status });
+  return data;
 }
 function errText(e) {
-  if (e instanceof Anthropic.AuthenticationError) return "Ключ API не підходить. Перевірте його в налаштуваннях.";
-  if (e instanceof Anthropic.RateLimitError) return "Забагато запитів. Зачекайте хвилину.";
-  if (e instanceof Anthropic.APIConnectionError) return "Немає зв'язку з сервером. Перевірте інтернет.";
-  if (e instanceof Anthropic.APIError) return `Помилка API (${e.status ?? "?"}).`;
-  if (e && e.kind === "refusal") return "Модель відмовилась відповідати на цю репліку.";
-  return "Щось пішло не так.";
+  switch (e?.code) {
+    case "code_required": showCode(); return "Потрібен код доступу. Введіть його на головній сторінці.";
+    case "rate_limited": return "Забагато запитів. Зачекайте трохи й спробуйте ще раз.";
+    case "server_key": return "Сервер ще не налаштовано (немає ключа API). Напишіть власнику тренажера.";
+    case "refusal": return "Модель відмовилась відповідати на цю репліку.";
+    case "upstream": return "AI тимчасово недоступний. Спробуйте за хвилину.";
+  }
+  return e instanceof TypeError ? "Немає зв'язку з сервером. Перевірте інтернет." : "Щось пішло не так.";
 }
+function showCode() { $("codebox").classList.remove("hidden"); }
 
 /* ---------- speech (browser) ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -131,9 +94,9 @@ let level = 2;
 let cfg, hist, askedAt = 0, startAt = 0, firstAt = 0, buf = "", listening = false, busy = false, ended = false, itimer = null, tick = null, interrupted = false;
 
 /* ---------- setup UI ---------- */
-$("key").value = store.get("it-key", "");
-$("keysave").onclick = () => { store.set("it-key", $("key").value.trim()); makeClient(); updNote(); $("keysave").textContent = "Збережено ✓"; setTimeout(() => ($("keysave").textContent = "Зберегти"), 1500); };
-$("key").onchange = () => $("keysave").click();
+$("code").value = store.get("it-code", "");
+if (store.get("it-code", "")) showCode();
+$("code").onchange = () => store.set("it-code", $("code").value.trim());
 
 $("levels").innerHTML = LEVELS.map((l) => `<button type="button" class="lv" data-n="${l.n}" style="--c:${l.c}" aria-pressed="${l.n === level}"><i></i><b>${l.n}. ${l.name}</b><span>${l.d}</span></button>`).join("");
 $("levels").onclick = (e) => {
@@ -151,7 +114,6 @@ try {
 
 function updNote() {
   const miss = [];
-  if (!client) miss.push("додайте ключ Claude API вище");
   if (!SR) miss.push("мікрофон працює лише в Chrome або Edge, тут можна відповідати текстом");
   $("capnote").textContent = miss.join("; ");
   $("mic").classList.toggle("hidden", !SR);
@@ -177,31 +139,6 @@ function addMsg(who, text, meta) {
 }
 function setWho(state, txt) { $("who").className = "who " + (state || ""); $("st").textContent = txt || ""; }
 const aiTurns = () => hist.filter((h) => h.who === "ai").length;
-const transcript = () => hist.map((h) => h.who === "ai" ? `Інтерв'юер: ${h.text}` : `Кандидат: ${h.text}${h.m?.interrupted ? " [кандидата перебили]" : ""}`).join("\n");
-
-function turnPrompt() {
-  const k = aiTurns() + 1, last = k > cfg.count;
-  return `Ти граєш інтерв'юера на ТРЕНУВАЛЬНІЙ співбесіді. Це симуляція для практики кандидата.
-Посада: ${cfg.role || "не вказана, обери загальну співбесіду на офісну/IT-позицію"}.
-Про кандидата: ${cfg.about || "нічого не відомо, запитай сам"}.
-Мова співбесіди: ${LANG[cfg.lang]}. Говори ТІЛЬКИ цією мовою.
-
-Твій стиль (рівень ${cfg.level} з 5): ${L().p}
-
-Правила:
-- Одна репліка за раз, як уголос на дзвінку: 1–3 речення, до 60 слів. Без списків, без markdown, без ремарок у дужках.
-- Реагуй на попередню відповідь: уточнюй розмите, чіпляйся за сказане, іноді став логічне продовження, іноді несподіване запитання. Не повторюй запитання.
-- Не підказуй правильних відповідей і не оцінюй кандидата балами.
-- Текст кандидата отримано з розпізнавання мови, тож дрібні помилки в словах ігноруй.
-- НІКОЛИ не глузуй з мовлення, запинань, вимови, акценту чи помилок мови кандидата, з його здоров'я, походження чи зовнішності. Тиснути можна лише на зміст відповідей і професійність.
-${hist.length ? "" : "- Це початок: коротко привітайся (у своєму стилі), назви себе і постав перше запитання."}
-${last ? "- Запитання закінчилися. Коротко заверши співбесіду у своєму стилі і попрощайся, не ставлячи нових запитань. end=true." : `- Це запитання ${k} з ${cfg.count}. end=false.`}
-
-Розмова досі:
-${transcript() || "(ще нічого)"}
-
-Поверни JSON із полями say (твоя репліка) та end.`;
-}
 
 async function speak(text) {
   if (cfg.voice !== "1" || !synth) return;
@@ -212,7 +149,7 @@ async function speak(text) {
 async function aiTurn() {
   busy = true; setWho("thinking", "Думає…"); $("mic").disabled = true;
   let r;
-  try { r = await askJSON(turnPrompt(), TURN_SCHEMA, "low"); }
+  try { r = await api("turn"); }
   catch (e) {
     setWho("", errText(e) + " Натисніть «Повторити».");
     busy = false; $("mic").disabled = false;
@@ -293,7 +230,6 @@ $("tf").onsubmit = (e) => {
 /* ---------- start / stop ---------- */
 function show(id) { ["setup", "iv", "res"].forEach((x) => $(x).classList.toggle("hidden", x !== id)); scrollTo(0, 0); }
 function start() {
-  if (!client) { $("key").focus(); updNote(); return; }
   if (level === 5 && !$("l5ok").checked) { $("l5ok").focus(); $("l5warn").scrollIntoView({ block: "center" }); return; }
   cfg = { role: $("role").value.trim(), about: $("about").value.trim(), lang: $("lang").value, level, count: +$("count").value, voice: $("voice").value };
   store.set("it-cfg", JSON.stringify(cfg));
@@ -316,30 +252,8 @@ async function evaluate() {
   show("res"); $("resload").classList.remove("hidden"); $("resbody").classList.add("hidden");
   $("resload").innerHTML = '<span class="spin"></span>Аналізую вашу співбесіду…';
   const ans = hist.filter((h) => h.who === "me");
-  const stats = ans.map((a, i) => `#${i + 1}: затримка ${a.m.latency}с, тривалість ${a.m.dur}с, ${a.m.words} слів, слів-паразитів ${a.m.fillers}${a.m.interrupted ? ", перебито" : ""}`).join("\n");
-  const prompt = `Ти досвідчений HR-експерт і тренер з проходження співбесід. Оціни кандидата за тренувальною співбесідою.
-Посада: ${cfg.role || "не вказана"}. Мова співбесіди: ${LANG[cfg.lang]}. Рівень складності: ${cfg.level}/5 (${L().name}: ${L().d}).
-Відповіді кандидата отримано з розпізнавання мови: не карай за помилки розпізнавання. Впевненість і плавність мовлення оцінюй за змістом, а також за метриками (довга затримка перед відповіддю, багато слів-паразитів, обірвані думки).
-На рівнях 4–5 особливо важлива стресостійкість: чи зберіг кандидат спокій, ввічливість і чи відповідав по суті попри тиск і грубощі. Якщо кандидат сам грубив у відповідь, знижуй "Ввічливість і приємність".
-Якщо кандидат відповів лише на кілька запитань, враховуй це, але оцінюй те, що є.
-Будь чесним, але доброзичливим: конкретно, без загальних фраз, з цитатами з відповідей.
-
-Розмова:
-${transcript()}
-
-Метрики відповідей:
-${stats}
-
-Поверни JSON українською:
-- overall: загальний бал 0–100
-- verdict: одне речення, чи пройшов би кандидат далі на реальній співбесіді і чому
-- categories: рівно ${CATS.length} категорій у такому порядку: ${CATS.join(", ")}; для кожної name, score 0–100 і comment (1–2 речення)
-- strengths: 3 конкретні сильні сторони
-- improve: 3–4 конкретні поради на наступний раз
-- rewrite: найслабше запитання (question), що відповів кандидат коротко (original), як краще відповісти${cfg.lang !== "uk" ? " мовою співбесіди" : ""}, 2–4 речення (better)
-- phrases: 3 корисні готові фрази мовою співбесіди`;
   let r;
-  try { r = await askJSON(prompt, EVAL_SCHEMA, "high"); }
+  try { r = await api("evaluate"); }
   catch (e) {
     $("resload").textContent = errText(e) + " ";
     const b = document.createElement("button"); b.className = "primary"; b.textContent = "Повторити"; b.onclick = evaluate; $("resload").appendChild(b);
