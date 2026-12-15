@@ -1,114 +1,171 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тренажер співбесід</title>
-<meta name="description" content="Голосовий тренажер співбесід з AI-інтерв'юером: 5 рівнів складності та оцінка за 100-бальною шкалою.">
+<title>Interview Trainer · Practice job interviews with an AI interviewer</title>
+<meta name="description" content="Rehearse job interviews out loud with an AI interviewer. Five difficulty levels, from friendly to brutal, and a detailed score out of 100 after every session.">
+<meta property="og:title" content="Interview Trainer">
+<meta property="og:description" content="Rehearse job interviews out loud with an AI interviewer and get scored out of 100.">
+<meta name="theme-color" content="#0a2540">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a2540'/%3E%3Cpath d='M9 13a7 7 0 0 1 14 0v2a7 7 0 0 1-14 0z' fill='%238fd3ff'/%3E%3Ccircle cx='23.5' cy='22.5' r='4.5' fill='%23ff5c8a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script>if (location.hostname.endsWith("github.io")) location.replace("https://interview-trainer-sigma-wheat.vercel.app/");</script>
 </head>
 <body>
 
-<header class="band"><div class="wrap">
-<h1>Тренажер співбесід</h1>
-<p>Говорите з AI-інтерв'юером голосом, як на справжньому дзвінку. У кінці отримуєте оцінку за 100-бальною шкалою і розбір, що покращити.</p>
-</div></header>
-
-<main class="wrap">
-
-<!-- SETUP -->
-<div id="setup">
-<section>
-<div class="box hidden" id="codebox" style="margin-bottom:18px">
- <label for="code">Код доступу</label>
- <input id="code" autocomplete="off" placeholder="Код, який вам надіслали">
- <p class="note" style="margin:8px 0 0">Тренажер поки працює за запрошеннями. Код запам'ятається в цьому браузері.</p>
-</div>
-
-<div class="grid">
- <div><label for="role">Посада</label><input id="role" placeholder="Напр.: Frontend-розробник, Junior QA, менеджер з продажу"></div>
- <div><label for="lang">Мова співбесіди</label>
-  <select id="lang"><option value="uk">Українська</option><option value="en">English</option><option value="pl">Polski</option><option value="de">Deutsch</option></select></div>
-</div>
-<div style="margin-top:18px"><label for="about">Про вас, коротко (необов'язково)</label>
-<textarea id="about" rows="3" placeholder="Досвід, навички, проєкти: інтерв'юер питатиме саме про це"></textarea></div>
-
-<div style="margin-top:22px"><label>Рівень складності</label><div class="levels" id="levels"></div></div>
-<div id="l5warn" class="warn hidden" style="margin-top:12px">
-<b>Рівень 5 (18+).</b> Інтерв'юер грубить, перебиває і матюкається. Ваше завдання: зберігати спокій і відповідати по суті. Він тисне лише на зміст відповідей і ніколи не глузує з мовлення, запинань чи акценту. Зупинити співбесіду можна будь-коли.
-<label style="margin:10px 0 0;font-weight:600;display:flex;gap:8px;align-items:center"><input type="checkbox" id="l5ok" style="width:22px;height:22px"> Розумію, мені є 18, я хочу цей режим</label>
-</div>
-
-<div class="grid">
- <div><label for="count">Кількість запитань</label>
-  <select id="count"><option value="5">5, коротка (~7 хв)</option><option value="8" selected>8, звичайна (~12 хв)</option><option value="12">12, повна (~20 хв)</option></select></div>
- <div><label for="voice">Голос інтерв'юера</label>
-  <select id="voice"><option value="1">Увімкнено: він говорить уголос</option><option value="0">Вимкнено: тільки текст</option></select></div>
-</div>
-
-<div class="row" style="margin-top:26px">
- <button class="primary" id="go">Почати співбесіду</button>
- <span class="note" id="capnote"></span>
-</div>
-</section>
-
-<section id="histbox" class="hidden">
- <h2 style="font-size:22px">Ваш прогрес</h2>
- <p class="note" id="histtxt"></p>
- <div class="hist" id="hist"></div>
-</section>
-</div>
-
-<!-- INTERVIEW -->
-<div id="iv" class="hidden">
-<div class="stage">
- <div class="who" id="who">
-  <div class="av" id="av">AI</div>
-  <div><span class="chip" id="lvchip"></span> <span class="status" id="qn"></span></div>
-  <div class="said" id="said"></div>
-  <div class="status" id="st"></div>
- </div>
- <div>
-  <div class="log" id="log" aria-live="polite"></div>
-  <div class="ctrl">
-   <button class="mic" id="mic">🎙 Відповісти голосом</button>
-   <div class="bar hidden" id="tbar"><i id="tfill"></i></div>
-   <div class="live" id="live"></div>
-   <form id="tf" class="row" style="flex-wrap:nowrap">
-    <input id="ti" placeholder="…або напишіть відповідь" autocomplete="off">
-    <button class="ghost" type="submit">Надіслати</button>
-   </form>
-   <div class="row" style="justify-content:space-between">
-    <span class="note" id="tip">Натисніть, говоріть, потім «Готово». Пробіл теж працює.</span>
-    <button class="ghost" id="stop">Завершити й оцінити</button>
+<!-- ============ HOME ============ -->
+<div id="home">
+<header class="hero">
+ <nav class="nav wrap">
+  <a class="brand" href="#" aria-label="Interview Trainer home"><span class="mark"></span>Interview Trainer</a>
+  <div class="navlinks"><a href="#how">How it works</a><a href="#levels-info">Levels</a><a class="btn btn-sky btn-sm" href="#setup">Start practicing</a></div>
+ </nav>
+ <div class="wrap herogrid">
+  <div class="herocopy">
+   <p class="kicker">AI interview practice</p>
+   <h1>Rehearse the interview <br>before it counts.</h1>
+   <p class="lead">Talk to an AI interviewer out loud, just like a real video call. It listens, follows up on what you say and scores you out of 100, with a clear breakdown of what to fix.</p>
+   <div class="herocta"><a class="btn btn-pink" href="#setup">Start a free interview</a><a class="btn btn-ghost-light" href="#how">See how it works</a></div>
+   <ul class="ticks"><li>No sign-up</li><li>Voice or text</li><li>6 languages</li></ul>
+  </div>
+  <div class="demo" aria-hidden="true">
+   <div class="demo-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="demo-title">Interview · Question 3 of 8</span></div>
+   <div class="demo-stage">
+    <div class="demo-av"><span>A</span><i></i><i></i></div>
+    <p class="demo-name">Alex · Interviewer</p>
+    <p class="demo-q">“You mentioned a payment bug. How did you make sure it was reproducible before you reported it?”</p>
+    <div class="wave"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+   </div>
+   <div class="demo-score">
+    <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="trk"/><circle cx="32" cy="32" r="27" class="val" style="stroke-dashoffset:31"/></svg>
+    <div><b>82</b><span>/100 · Strong answer structure, slow start</span></div>
    </div>
   </div>
  </div>
-</div>
+</header>
+
+<section id="how" class="band">
+ <div class="wrap">
+  <h2>Three steps, ten minutes</h2>
+  <ol class="steps">
+   <li><span class="num">1</span><h3>Set up the role</h3><p>Tell it the job you're going for and a line about your background. Pick a language and a difficulty.</p></li>
+   <li><span class="num">2</span><h3>Answer out loud</h3><p>The interviewer asks, listens and follows up on your actual answers, like a real person would.</p></li>
+   <li><span class="num">3</span><h3>Get your score</h3><p>A score out of 100 across seven skills, what went well, what to fix and a stronger version of your weakest answer.</p></li>
+  </ol>
+ </div>
+</section>
+
+<section id="setup" class="band band-soft">
+ <div class="wrap setupgrid">
+  <div class="setupintro">
+   <h2>Set up your interview</h2>
+   <p>The more you tell it about the role and yourself, the closer the questions get to the real thing.</p>
+   <div class="progress hidden" id="histbox">
+    <h3>Your progress</h3>
+    <div class="histchart" id="hist"></div>
+    <p class="muted" id="histtxt"></p>
+   </div>
+  </div>
+
+  <form class="card setupcard" id="setupform" novalidate>
+   <div class="field hidden" id="codebox">
+    <label for="code">Access code</label>
+    <input id="code" autocomplete="off" placeholder="The code you were sent">
+    <p class="hint">This trainer is invite-only for now. Your code is remembered in this browser.</p>
+   </div>
+   <div class="row2">
+    <div class="field"><label for="role">Role</label><input id="role" maxlength="120" placeholder="e.g. Junior QA engineer, Product designer"></div>
+    <div class="field"><label for="lang">Interview language</label>
+     <select id="lang"><option value="en">English</option><option value="uk">Ukrainian</option><option value="pl">Polish</option><option value="de">German</option><option value="es">Spanish</option><option value="fr">French</option></select></div>
+   </div>
+   <div class="field"><label for="about">About you <span class="opt">optional</span></label>
+    <textarea id="about" rows="3" maxlength="600" placeholder="Your experience, skills and projects. The interviewer will ask about them."></textarea></div>
+
+   <div class="field" id="levels-info"><span class="label">Difficulty</span><div class="levels" id="levels" role="radiogroup" aria-label="Difficulty"></div></div>
+   <div id="l5warn" class="warn hidden">
+    <p><b>Brutal mode is 18+.</b> The interviewer is rude, interrupts and swears. Your job is to stay calm and answer to the point. It only attacks the substance of your answers, never your speech, accent or stammer, and you can stop at any time.</p>
+    <label class="check"><input type="checkbox" id="l5ok"> I'm 18 or older and I want this mode</label>
+   </div>
+
+   <div class="row2">
+    <div class="field"><label for="count">Length</label>
+     <select id="count"><option value="5">Short · 5 questions</option><option value="8" selected>Standard · 8 questions</option><option value="12">Full · 12 questions</option></select></div>
+    <div class="field"><label for="voice">Interviewer voice</label>
+     <select id="voice"><option value="1">On · speaks out loud</option><option value="0">Off · text only</option></select></div>
+   </div>
+
+   <button class="btn btn-pink btn-lg" id="go" type="submit">Start interview</button>
+   <p class="hint center" id="capnote">Works best in Chrome or Edge with a microphone. You can also type your answers.</p>
+  </form>
+ </div>
+</section>
+
+<footer class="foot"><div class="wrap footrow"><span class="brand small"><span class="mark"></span>Interview Trainer</span><span class="muted">Practice tool. Your answers are sent to the AI only to run the interview and are not stored.</span><a href="https://github.com/Yeah-or/interview-trainer">GitHub</a></div></footer>
 </div>
 
-<!-- RESULT -->
-<div id="res" class="hidden">
- <div id="resload" style="padding:60px 0;font-size:18px"><span class="spin"></span>Аналізую вашу співбесіду…</div>
- <div id="resbody" class="hidden">
-  <div class="score">
-   <div class="big" id="big"></div>
-   <div><h2 style="font-size:clamp(24px,3.4vw,34px)" id="verdict"></h2><p class="note" id="resmeta"></p></div>
-  </div>
-  <div class="cats" id="cats"></div>
-  <section class="cols" id="boxes"></section>
-  <div class="row" style="padding-bottom:40px">
-   <button class="primary" id="again">Ще раз, той самий рівень</button>
-   <button class="ghost" id="harder">Рівень вище</button>
-   <button class="ghost" id="home">Змінити налаштування</button>
+<!-- ============ INTERVIEW ============ -->
+<div id="iv" class="call hidden">
+ <div class="callbar">
+  <div class="cb-left"><span class="brand small light"><span class="mark"></span></span><span class="lvchip" id="lvchip"></span></div>
+  <div class="cb-mid"><span id="qn">Question 1</span><div class="qdots" id="qdots"></div></div>
+  <div class="cb-right"><span class="clock" id="clock">00:00</span><button class="btn btn-end" id="stop" type="button">End & get score</button></div>
+ </div>
+
+ <div class="stagewrap">
+  <main class="stage" id="who">
+   <div class="av" id="av"><span id="avtxt">A</span><i></i><i></i></div>
+   <p class="who-name" id="whoname">Alex · Interviewer</p>
+   <p class="status" id="st" aria-live="polite"></p>
+   <p class="said" id="said"></p>
+   <div class="err hidden" id="err"><span id="errtxt"></span><button class="btn btn-sm btn-sky" id="retry" type="button">Try again</button></div>
+  </main>
+  <aside class="log-panel">
+   <h2>Transcript</h2>
+   <div class="log" id="log" aria-live="polite"></div>
+  </aside>
+ </div>
+
+ <div class="dock">
+  <div class="live" id="live"></div>
+  <div class="tbar hidden" id="tbar"><i id="tfill"></i></div>
+  <div class="dockrow">
+   <form id="tf" class="typeform"><input id="ti" placeholder="Type your answer…" autocomplete="off" aria-label="Type your answer"><button class="btn btn-ghost-light" type="submit">Send</button></form>
+   <button class="mic" id="mic" type="button" aria-label="Answer with your voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+   <p class="tip" id="tip">Tap the mic, answer, then tap again. Space works too.</p>
   </div>
  </div>
 </div>
 
-</main>
+<!-- ============ RESULTS ============ -->
+<div id="res" class="hidden">
+ <header class="reshead">
+  <nav class="nav wrap"><a class="brand" href="#" id="brandhome"><span class="mark"></span>Interview Trainer</a></nav>
+  <div class="wrap">
+   <div id="resload" class="resload"><span class="spin"></span>Reviewing your interview…</div>
+   <div id="restop" class="restop hidden">
+    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="val" id="ringval"/></svg><div class="ringnum"><b id="big">0</b><span>/100</span></div></div>
+    <div><p class="kicker" id="resmeta"></p><h1 id="verdict"></h1></div>
+   </div>
+  </div>
+ </header>
+ <section class="band hidden" id="resbody">
+  <div class="wrap">
+   <h2>Skill breakdown</h2>
+   <div class="cats" id="cats"></div>
+   <div class="cards" id="boxes"></div>
+   <div class="actions">
+    <button class="btn btn-pink" id="again" type="button">Try again, same level</button>
+    <button class="btn btn-outline" id="harder" type="button">Next level up</button>
+    <button class="btn btn-outline" id="home-btn" type="button">Change settings</button>
+   </div>
+  </div>
+ </section>
+</div>
+
 <script type="module" src="app.js"></script>
 </body>
 </html>

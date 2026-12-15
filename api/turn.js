@@ -1,6 +1,6 @@
 import { makeHandler, turnPrompt, TURN_SCHEMA, askJSON } from "../lib/core.js";
 
-// One interviewer line. ~13 calls per interview; 80/hour per IP is about 6 interviews.
+// One interviewer line. About 13 calls per interview; 80/hour per IP is roughly 6 interviews.
 export default makeHandler({
   bucket: "turn",
   max: 80,
