@@ -29,7 +29,7 @@ A friendly, judgement-free place to practice job interviews out loud with an AI 
 
 ## How it works
 
-- `index.html`, `style.css`, `app.js`, `i18n.js` (interface strings), `avatars.js` + `avatars.css` (characters, scenes, emotions): the front end. Speech recognition (`SpeechRecognition`) and the interviewer's voice (`speechSynthesis`) run in the browser at no cost.
+- `index.html`, `style.css`, `app.js`, `i18n.js` (interface strings), `avatars.js` + `avatars.css` (characters, emotions), `scenes.js` (backgrounds): the front end. Speech recognition (`SpeechRecognition`) and the interviewer's voice (`speechSynthesis`) run in the browser at no cost.
 - `api/turn.js`: the interviewer's next line. `api/evaluate.js`: the final score.
 - `lib/core.js`: prompts, input validation and rate limits. The model is **Claude Haiku 5.5**, called through the [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) with JSON-schema structured output. Prompts are built on the server, so the key can only be used to run interviews.
 - Hosting: Vercel (free Hobby plan). Every push to `main` redeploys the site.
