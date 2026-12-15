@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажер співбесід</title>
+<meta name="description" content="Голосовий тренажер співбесід з AI-інтерв'юером: 5 рівнів складності та оцінка за 100-бальною шкалою.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Тренажер співбесід</h1>
+<p>Говорите з AI-інтерв'юером голосом, як на справжньому дзвінку. У кінці отримуєте оцінку за 100-бальною шкалою і розбір, що покращити.</p>
+</div></header>
+
+<main class="wrap">
+
+<!-- SETUP -->
+<div id="setup">
+<section>
+<div class="box" id="keybox">
+ <label for="key">Ключ Claude API</label>
+ <div class="row" style="flex-wrap:nowrap"><input id="key" type="password" placeholder="sk-ant-…" autocomplete="off"><button class="ghost" id="keysave" type="button">Зберегти</button></div>
+ <p class="note" style="margin:8px 0 0">Ключ зберігається лише у вашому браузері й надсилається тільки до Anthropic. Отримати його можна на <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Одна співбесіда коштує орієнтовно $0.05–0.30.</p>
+</div>
+
+<div class="grid">
+ <div><label for="role">Посада</label><input id="role" placeholder="Напр.: Frontend-розробник, Junior QA, менеджер з продажу"></div>
+ <div><label for="lang">Мова співбесіди</label>
+  <select id="lang"><option value="uk">Українська</option><option value="en">English</option><option value="pl">Polski</option><option value="de">Deutsch</option></select></div>
+</div>
+<div style="margin-top:18px"><label for="about">Про вас, коротко (необов'язково)</label>
+<textarea id="about" rows="3" placeholder="Досвід, навички, проєкти: інтерв'юер питатиме саме про це"></textarea></div>
+
+<div style="margin-top:22px"><label>Рівень складності</label><div class="levels" id="levels"></div></div>
+<div id="l5warn" class="warn hidden" style="margin-top:12px">
+<b>Рівень 5 (18+).</b> Інтерв'юер грубить, перебиває і матюкається. Ваше завдання: зберігати спокій і відповідати по суті. Він тисне лише на зміст відповідей і ніколи не глузує з мовлення, запинань чи акценту. Зупинити співбесіду можна будь-коли.
+<label style="margin:10px 0 0;font-weight:600;display:flex;gap:8px;align-items:center"><input type="checkbox" id="l5ok" style="width:22px;height:22px"> Розумію, мені є 18, я хочу цей режим</label>
+</div>
+
+<div class="grid">
+ <div><label for="count">Кількість запитань</label>
+  <select id="count"><option value="5">5, коротка (~7 хв)</option><option value="8" selected>8, звичайна (~12 хв)</option><option value="12">12, повна (~20 хв)</option></select></div>
+ <div><label for="voice">Голос інтерв'юера</label>
+  <select id="voice"><option value="1">Увімкнено: він говорить уголос</option><option value="0">Вимкнено: тільки текст</option></select></div>
+</div>
+
+<div class="row" style="margin-top:26px">
+ <button class="primary" id="go">Почати співбесіду</button>
+ <span class="note" id="capnote"></span>
+</div>
+</section>
+
+<section id="histbox" class="hidden">
+ <h2 style="font-size:22px">Ваш прогрес</h2>
+ <p class="note" id="histtxt"></p>
+ <div class="hist" id="hist"></div>
+</section>
+</div>
+
+<!-- INTERVIEW -->
+<div id="iv" class="hidden">
+<div class="stage">
+ <div class="who" id="who">
+  <div class="av" id="av">AI</div>
+  <div><span class="chip" id="lvchip"></span> <span class="status" id="qn"></span></div>
+  <div class="said" id="said"></div>
+  <div class="status" id="st"></div>
+ </div>
+ <div>
+  <div class="log" id="log" aria-live="polite"></div>
+  <div class="ctrl">
+   <button class="mic" id="mic">🎙 Відповісти голосом</button>
+   <div class="bar hidden" id="tbar"><i id="tfill"></i></div>
+   <div class="live" id="live"></div>
+   <form id="tf" class="row" style="flex-wrap:nowrap">
+    <input id="ti" placeholder="…або напишіть відповідь" autocomplete="off">
+    <button class="ghost" type="submit">Надіслати</button>
+   </form>
+   <div class="row" style="justify-content:space-between">
+    <span class="note" id="tip">Натисніть, говоріть, потім «Готово». Пробіл теж працює.</span>
+    <button class="ghost" id="stop">Завершити й оцінити</button>
+   </div>
+  </div>
+ </div>
+</div>
+</div>
+
+<!-- RESULT -->
+<div id="res" class="hidden">
+ <div id="resload" style="padding:60px 0;font-size:18px"><span class="spin"></span>Аналізую вашу співбесіду…</div>
+ <div id="resbody" class="hidden">
+  <div class="score">
+   <div class="big" id="big"></div>
+   <div><h2 style="font-size:clamp(24px,3.4vw,34px)" id="verdict"></h2><p class="note" id="resmeta"></p></div>
+  </div>
+  <div class="cats" id="cats"></div>
+  <section class="cols" id="boxes"></section>
+  <div class="row" style="padding-bottom:40px">
+   <button class="primary" id="again">Ще раз, той самий рівень</button>
+   <button class="ghost" id="harder">Рівень вище</button>
+   <button class="ghost" id="home">Змінити налаштування</button>
+  </div>
+ </div>
+</div>
+
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
