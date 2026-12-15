@@ -1,6 +1,7 @@
 import { UI } from "./i18n.js";
 import { mountAvatar, avatarSVG } from "./avatars.js";
 import { mountLogos } from "./logo.js";
+import { naturalVoice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -177,7 +178,7 @@ heroAv = mountAvatar($("heroav"), 1);
 let heroK = 0;
 setInterval(() => {
   heroK = (heroK + 1) % 2;
-  const b = $("herobub"); b.dataset.t = heroK ? "cd.b3" : "cd.b1"; b.textContent = t(b.dataset.t);
+  const b = $("herobub"); if (!b) return; b.dataset.t = heroK ? "cd.b3" : "cd.b1"; b.textContent = t(b.dataset.t);
   b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
   heroAv.mood(); heroAv.talk(true); setTimeout(() => heroAv.talk(false), 1800);
 }, 4200);
@@ -233,7 +234,14 @@ async function aiTurn() {
   hist.push({ who: "ai", text: say });
   addMsg("ai", say); drawDots();
   av?.think(false); av?.mood(r.mood);
-  if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); av?.talk(true); await speakText(say, cfg.lang, cfg.level); av?.talk(false); }
+  if (useNatural()) {
+    if (naturalVoice.status !== "ready") { setStage("speaking", t("voiceload") + "…"); naturalVoice.preload((p) => naturalVoice.status !== "ready" && setStage("speaking", `${t("voiceload")}… ${p}%`)); }
+    const ok = await naturalVoice.whenReady(45000);
+    setStage("speaking", t("speaking")); showSaid(say); av?.talk(true);
+    if (ok && !ended) await naturalVoice.speak(say, cfg.level, r.mood); else if (synth && !ended) await speakText(say, cfg.lang, cfg.level);
+    av?.talk(false);
+  }
+  else if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); av?.talk(true); await speakText(say, cfg.lang, cfg.level); av?.talk(false); }
   else { setStage("", ""); showSaid(say); const a0 = av; a0?.talk(true); setTimeout(() => a0?.talk(false), Math.min(6000, 600 + say.split(/\s+/).length * 230)); }
   busy = false; $("mic").disabled = false;
   if (r.end || aiTurns() > cfg.count) { ended = true; setStage("", t("finished")); setTimeout(evaluate, 1200); return; }
@@ -264,7 +272,12 @@ async function submit(text) {
 /* ---------- mic ---------- */
 const limitSec = () => (cfg.level === 5 ? 35 : cfg.level === 4 ? 70 : 0);
 function clearTimers() { clearTimeout(itimer); clearInterval(tick); $("tbar").classList.add("hidden"); }
+const useNatural = () => cfg.voice === "1" && cfg.lang === "en" && naturalVoice.supported();
+function voiceNote() { $("voicenote").classList.toggle("hidden", !($("voice").value === "1" && $("lang").value !== "en")); }
+["voice", "lang"].forEach((id) => $(id).addEventListener("change", voiceNote));
+$("setupform").addEventListener("focusin", () => { if ($("voice").value === "1" && $("lang").value === "en") naturalVoice.preload(); }, { once: true });
 function startMic() {
+  naturalVoice.stop();
   if (!dict || busy || ended) return;
   synth && synth.cancel();
   try { dict.start(LOCALE[cfg.lang]); } catch { $("tip").textContent = t("micfail"); return; }
@@ -344,12 +357,13 @@ function start() {
   $("iv").style.setProperty("--c", p.c); $("lvchip").textContent = `${p.face} ${p.name}`;
   av?.destroy(); av = mountAvatar($("stagebox"), cfg.level);
   $("whoname").textContent = `${p.name} · ${t("interviewer")}`;
+  naturalVoice.unlock(); if (useNatural()) naturalVoice.preload();
   uiMic(); drawDots(); show("iv"); startClock(); aiTurn();
 }
 $("setupform").onsubmit = (e) => { e.preventDefault(); start(); };
 $("stop").onclick = () => {
   if (listening) { clearTimers(); listening = false; uiMic(); dict.stop(); }
-  synth && synth.cancel(); ended = true;
+  synth && synth.cancel(); naturalVoice.stop(); ended = true;
   if (!hist.some((h) => h.who === "me")) { show("home"); return; }
   evaluate();
 };
@@ -456,3 +470,4 @@ $("harder").onclick = () => {
 };
 $("home-btn").onclick = () => { show("home"); $("setup").scrollIntoView(); };
 $("brandhome").onclick = (e) => { e.preventDefault(); show("home"); };
+voiceNote();
