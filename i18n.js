@@ -1,7 +1,7 @@
 // Site interface strings. The interview language is chosen separately in the setup form.
 export const UI = {
   en: {
-    title: "Interview Trainer · Practice interviews without the panic",
+    title: "Sweaty Palms · Practice interviews without the panic",
     "nav.how": "How it works", "nav.bosses": "Meet the bosses", "nav.cta": "Let's practice",
     "hero.sticker": "100% judgement-free zone ✌️",
     "hero.h1": "Interviews are scary. <br><span class=\"hl\">Practice ones aren't.</span>",
@@ -65,7 +65,7 @@ export const UI = {
     switchTo: "🇺🇦 УКР", switchLabel: "Змінити мову сайту на українську",
   },
   uk: {
-    title: "Interview Trainer · Тренуй співбесіди без паніки",
+    title: "Sweaty Palms · Тренуй співбесіди без паніки",
     "nav.how": "Як це працює", "nav.bosses": "Інтерв'юери", "nav.cta": "Тренуватись",
     "hero.sticker": "Тут ніхто не засуджує ✌️",
     "hero.h1": "Співбесіди лякають. <br><span class=\"hl\">Тренувальні — ні.</span>",
