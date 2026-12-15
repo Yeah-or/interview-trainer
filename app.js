@@ -1,5 +1,6 @@
 import { UI } from "./i18n.js";
 import { mountAvatar, avatarSVG } from "./avatars.js";
+import { mountLogos } from "./logo.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -152,6 +153,26 @@ $("code").onchange = () => store.set("it-code", $("code").value.trim());
 if (!SR) $("mic").classList.add("hidden");
 
 applyUI();
+mountLogos();
+/* ---------- little flourishes ---------- */
+const prog = $("progress");
+addEventListener("scroll", () => { const h = document.documentElement; prog.style.transform = `scaleX(${h.scrollTop / Math.max(1, h.scrollHeight - innerHeight)})`; }, { passive: true });
+const hero = document.querySelector(".hero");
+hero?.addEventListener("pointermove", (e) => { const r = hero.getBoundingClientRect(); hero.style.setProperty("--mx", e.clientX - r.left + "px"); hero.style.setProperty("--my", e.clientY - r.top + "px"); });
+document.addEventListener("pointermove", (e) => {
+  const b = e.target.closest?.(".boss"); document.querySelectorAll(".boss.tilt").forEach((x) => x !== b && (x.classList.remove("tilt"), x.style.transform = ""));
+  if (!b || e.pointerType !== "mouse") return;
+  const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+  b.classList.add("tilt"); b.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-8px)`;
+  b.style.setProperty("--gx", (x + 0.5) * 100 + "%"); b.style.setProperty("--gy", (y + 0.5) * 100 + "%");
+});
+const countIO = new IntersectionObserver((es) => es.forEach((en) => {
+  if (!en.isIntersecting) return; countIO.unobserve(en.target);
+  const el = en.target, to = +el.dataset.count, t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / 1400); el.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}), { threshold: 0.6 });
+document.querySelectorAll("[data-count]").forEach((el) => countIO.observe(el));
 heroAv = mountAvatar($("heroav"), 1);
 let heroK = 0;
 setInterval(() => {
