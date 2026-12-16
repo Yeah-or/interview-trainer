@@ -2,6 +2,7 @@ import { UI } from "./i18n.js";
 import { mountAvatar, avatarSVG } from "./avatars.js";
 import { mountLogos } from "./logo.js";
 import { neuralVoice, browserVoice } from "./voice.js";
+import { camera } from "./body.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -184,7 +185,7 @@ setInterval(() => {
 try {
   const s = JSON.parse(store.get("it-cfg3", "{}"));
   if (s.role) $("role").value = s.role; if (s.about) $("about").value = s.about;
-  if (s.lang) $("lang").value = s.lang; if (s.count) $("count").value = s.count; if (s.voice) $("voice").value = s.voice;
+  if (s.lang) $("lang").value = s.lang; if (s.count) $("count").value = s.count; if (s.voice) $("voice").value = s.voice; $("cam").checked = !!s.cam && camera.supported();
   if (s.level && s.level < 5) pickLevel(s.level);
 } catch {}
 
@@ -232,25 +233,28 @@ async function aiTurn(pre) {
   const say = String(r?.say || "…");
   const voiceText = String(r?.spoken || "").trim() || say; // foreign words spelled out for the speech engine
   hist.push({ who: "ai", text: say });
-  addMsg("ai", say); drawDots();
-  av?.think(false); av?.mood(r.mood);
-  if (cfg.voice === "1" && neuralVoice.supported() && neuralVoice.status(cfg.lang) !== "error") {
-    showSaid(say); av?.talk(true);
+  drawDots();
+  const neural = cfg.voice === "1" && neuralVoice.supported() && neuralVoice.status(cfg.lang) !== "error";
+  if (!neural) { av?.think(false); av?.mood(r.mood, false, r.act); }
+  if (neural) {
     if (neuralVoice.status(cfg.lang) !== "ready") {
       setStage("speaking", t("voiceload") + "…");
       neuralVoice.preload(cfg.lang, (p) => neuralVoice.status(cfg.lang) !== "ready" && !ended && setStage("speaking", `${t("voiceload")}… ${p}%`));
     }
     const ready = await neuralVoice.whenReady(cfg.lang, 90000);
-    setStage("speaking", t("speaking"));
-    const ok = ready && !ended && (await neuralVoice.speak(voiceText, cfg.level, r.mood, cfg.lang));
+    // text, mouth and sound start together, once enough of the line is made to play it without gaps
+    const go = () => { if (!ended) { setStage("speaking", t("speaking")); showSaid(say); av?.think(false); av?.talk(true); av?.mood(r.mood, false, r.act); } };
+    const ok = ready && !ended && (await neuralVoice.speak(voiceText, cfg.level, r.mood, cfg.lang, go));
+    if (!ok && !ended) go();
     if (!ok && synth && !ended) await speakText(voiceText, cfg.lang, cfg.level, r.mood);
     av?.talk(false);
   }
   else if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); av?.talk(true); await speakText(voiceText, cfg.lang, cfg.level, r.mood); av?.talk(false); }
   else { setStage("", ""); showSaid(say); const a0 = av; a0?.talk(true); setTimeout(() => a0?.talk(false), Math.min(6000, 600 + say.split(/\s+/).length * 230)); }
+  addMsg("ai", say);
   busy = false; $("mic").disabled = false;
   if (r.end || aiTurns() > cfg.count) { ended = true; setStage("", t("finished")); setTimeout(evaluate, 1200); return; }
-  setStage("", t("yourturn")); askedAt = Date.now();
+  setStage("", t("yourturn")); askedAt = Date.now(); camera.begin();
 }
 
 function metrics(text) {
@@ -265,13 +269,15 @@ function metrics(text) {
 }
 async function submit(text) {
   text = text.trim(); if (!text || busy || ended) return;
-  const m = metrics(text); hist.push({ who: "me", text, m });
+  const m = metrics(text); m.body = camera.end(); hist.push({ who: "me", text, m });
   addMsg("me", text, [t("meta_start")(m.latency), t("meta_words")(m.words), m.interrupted ? t("meta_cut") : ""].filter(Boolean).join(" · "));
   toast(m.interrupted ? t("toast_cut") : pick(t("toasts")));
   av?.react(m);
+  busy = true; // the next question is already on its way while the face reacts
+  const next = api("turn"); next.catch(() => {});
   await new Promise((ok) => setTimeout(ok, 1300));
   buf = ""; firstAt = 0; startAt = 0; interrupted = false; $("live").textContent = "";
-  await aiTurn();
+  await aiTurn(next);
 }
 
 /* ---------- mic ---------- */
@@ -350,7 +356,7 @@ function start() {
     $("l5warn").animate([{ transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "none" }], { duration: 300, iterations: 2 });
     return;
   }
-  cfg = { role: $("role").value.trim(), about: $("about").value.trim(), lang: $("lang").value, ui, level, count: +$("count").value, voice: $("voice").value };
+  cfg = { role: $("role").value.trim(), about: $("about").value.trim(), lang: $("lang").value, ui, level, count: +$("count").value, voice: $("voice").value, cam: $("cam").checked && camera.supported() };
   store.set("it-cfg3", JSON.stringify(cfg));
   hist = []; ended = false; busy = false; buf = ""; askedAt = 0; lastRes = null;
   $("log").replaceChildren(); $("said").textContent = ""; $("live").textContent = ""; $("err").classList.add("hidden");
@@ -359,9 +365,32 @@ function start() {
   av?.destroy(); av = mountAvatar($("stagebox"), cfg.level);
   $("whoname").textContent = `${p.name} · ${t("interviewer")}`;
   neuralVoice.unlock();
-  $("selfname").textContent = t("conn.you");
+  $("selfname").textContent = t("conn.you"); camUI();
   uiMic(); drawDots(); show("iv"); connect();
 }
+
+/* ---------- the candidate's own camera (optional, read on the device, see body.js) ---------- */
+let camBusy = false;
+function camUI() {
+  const on = camera.on();
+  $("selftile").classList.toggle("on", on); $("selftile").classList.toggle("busy", camBusy);
+  $("selftile").setAttribute("aria-pressed", on); $("selftile").setAttribute("aria-label", t(on ? "cam.off" : "cam.on")); $("selftile").title = t(on ? "cam.off" : "cam.on");
+  $("selftile").classList.toggle("hidden", !camera.supported());
+}
+async function camOn() {
+  if (camBusy || !camera.supported()) return;
+  camBusy = true; camUI();
+  const shown = () => { $("selftile").classList.add("on"); };
+  $("selfvid").addEventListener("playing", shown, { once: true });
+  try {
+    await camera.start($("selfvid"), (k) => { if (!busy && !ended && askedAt) av?.notice(k); });
+    if (askedAt && !busy) camera.begin();
+  } catch (e) { camera.stop(); toast(t(e?.name === "NotAllowedError" ? "cam.denied" : "cam.fail")); }
+  camBusy = false; camUI();
+}
+function camOff() { camera.stop(); camUI(); }
+$("selftile").onclick = () => (camera.on() ? camOff() : camOn());
+if (!camera.supported()) $("camfield").classList.add("hidden");
 
 /* ---------- the "video call" connecting screen: the call starts once the voice is ready and the first line is in ---------- */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -370,10 +399,17 @@ async function connect() {
   const id = ++connecting, p = P(cfg.level), ov = $("connect");
   $("cnface").textContent = p.face; $("cnname").textContent = t("conn.calling")(p.name);
   ov.classList.remove("hidden", "camon"); $("mic").disabled = true; $("clock").textContent = "00:00"; setStage("", "");
+  const camReady = cfg.cam ? camOn() : (camOff(), null);
   const first = api("turn"); first.catch(() => {});                       // the first line is written meanwhile
   const voiceOn = cfg.voice === "1" && neuralVoice.supported() && neuralVoice.status(cfg.lang) !== "error";
   let pct = voiceOn && neuralVoice.status(cfg.lang) !== "ready" ? 0 : 100;
   const voiceReady = voiceOn ? neuralVoice.preload(cfg.lang, (x) => { pct = x; }) : Promise.resolve(true);
+  // the first line is voiced in advance too, so the interviewer speaks the moment the camera "turns on"
+  const voicedFirst = Promise.all([first.catch(() => null), Promise.race([voiceReady, sleep(90000)])]).then(([r, ok]) => {
+    if (!r || !ok || !voiceOn || id !== connecting) return null;
+    const say = String(r.say || "…");
+    return Promise.race([neuralVoice.prepare(String(r.spoken || "").trim() || say, cfg.level, r.mood, cfg.lang), sleep(20000)]);
+  });
   const lines = [...t("conn.lines")].sort(() => Math.random() - 0.5), own = [...t("conn.p")[cfg.level - 1]].sort(() => Math.random() - 0.5);
   const queue = [lines[0], own[0], lines[1], own[1], lines[2], own[2], lines[3], own[3], ...lines.slice(4)];
   let k = 0, done = false;
@@ -388,7 +424,7 @@ async function connect() {
     $("cnfill").style.width = shown + "%";
     $("cnsub").textContent = voiceOn ? (neuralVoice.status(cfg.lang) === "ready" ? t("conn.voiceok") : pct >= 99 ? t("conn.voicetune") : t("conn.voice")(pct)) : "";
   }, 200);
-  await Promise.all([Promise.race([voiceReady, sleep(90000)]), sleep(5200), first.catch(() => null)]);
+  await Promise.all([Promise.race([voiceReady, sleep(90000)]), sleep(5200), voicedFirst, Promise.race([camReady, sleep(25000)])]);
   if (id !== connecting || ended) return;
   done = true; clearInterval(rot); say(t("conn.camon")); $("cnfill").style.width = "100%";
   await sleep(900);
@@ -402,12 +438,13 @@ $("setupform").onsubmit = (e) => { e.preventDefault(); start(); };
 $("stop").onclick = () => {
   if (listening) { clearTimers(); listening = false; uiMic(); dict.stop(); }
   browserVoice.stop(); neuralVoice.stop(); ended = true; connecting++;
-  if (!hist.some((h) => h.who === "me")) { show("home"); return; }
+  if (!hist.some((h) => h.who === "me")) { camOff(); show("home"); return; }
   evaluate();
 };
 
 /* ---------- evaluation ---------- */
 async function evaluate() {
+  camOff();
   av?.destroy(); av = null;
   show("res");
   $("resload").classList.remove("hidden"); $("restop").classList.add("hidden"); $("resbody").classList.add("hidden");
@@ -470,6 +507,11 @@ function renderRes(r, n, quiet) {
     b.append(o, g); $("boxes").append(b);
   }
   card(t("phrases"), "var(--grape)", r.phrases);
+  const bd = hist.map((h) => h.m?.body).filter(Boolean);
+  if (bd.length) {
+    const avg = (k) => { const a = bd.map((x) => x[k]).filter((x) => x != null); return a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null; };
+    card(t("body.h"), "var(--lilac)", [[t("body.look"), avg("look")], [t("body.smile"), avg("smile")], [t("body.posture"), avg("posture")], [t("body.calm"), 100 - avg("restless")], [t("body.hands"), avg("gesture")]].filter(([, v]) => v !== null).map(([n, v]) => `${n}: ${v}%`).concat(t("body.note")));
+  }
   $("harder").classList.toggle("hidden", cfg.level >= 5);
   if (quiet) return;
 

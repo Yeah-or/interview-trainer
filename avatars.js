@@ -3,6 +3,7 @@
 // so the same mood rarely looks the same twice. Levels 4–5 add extra "meltdown" effects.
 
 import { SCENES } from "./scenes.js";
+import { ACTS } from "./acts.js";
 
 const INK = "#0b1a4a";
 let uid = 0;
@@ -65,11 +66,13 @@ const CH = {
     quirks: ["look", "✨", "🎵", "bounce", "nod", "🌼"],
   },
   2: {
-    skin: "#f1c7a0", browC: "#3b2a20", base: { brow: "neutral", eye: "open", mouth: "smile", blush: 0 },
+    skin: "#f1c7a0", browC: "#4a2c1c", base: { brow: "neutral", eye: "open", mouth: "smile", blush: 1 },
     pool: ["neutral", "curious", "satisfied", "impressed", "thinking", "encouraging", "skeptical"],
-    hair: `<path d="M58 102 Q54 44 120 42 Q186 44 182 100 Q178 72 150 68 Q118 62 94 72 Q72 80 58 102Z" fill="#3b2a20" stroke="${INK}" stroke-width="3"/><path d="M84 54 Q110 44 140 50" fill="none" stroke="#6b4c3a" stroke-width="4" stroke-linecap="round"/><path d="M58 102 Q60 112 64 116 M182 100 Q180 112 176 116" stroke="#3b2a20" stroke-width="6" stroke-linecap="round"/>`,
-    glasses: `<g class="glasses"><rect x="82" y="94" width="32" height="27" rx="9" fill="rgba(255,255,255,.18)" stroke="${INK}" stroke-width="3"/><rect x="126" y="94" width="32" height="27" rx="9" fill="rgba(255,255,255,.18)" stroke="${INK}" stroke-width="3"/><path d="M114 104 H126 M82 102 L64 98 M158 102 L176 98" stroke="${INK}" stroke-width="3"/><path class="glare" d="M88 116 L102 98 M132 116 L146 98" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`,
-    body: `<path d="M26 240 Q32 186 92 176 L148 176 Q208 186 214 240Z" fill="#2f5bff" stroke="${INK}" stroke-width="3"/><path d="M98 176 L120 214 L142 176Z" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M114 184 L126 184 L130 230 L120 240 L110 230Z" fill="#ff7a6b" stroke="${INK}" stroke-width="2.5"/><path d="M92 176 L110 220 M148 176 L130 220" stroke="${INK}" stroke-width="3"/><path d="M158 202 h22 v6 h-22Z" fill="#1f45d6" stroke="${INK}" stroke-width="2"/><path d="M162 202 l4 -8 l4 8 l4 -7 l4 7" fill="#fff" stroke="${INK}" stroke-width="1.5"/><rect x="52" y="200" width="34" height="16" rx="3" fill="#fff" stroke="${INK}" stroke-width="2"/><text x="69" y="212" font-size="9" font-weight="800" text-anchor="middle" fill="${INK}" font-family="sans-serif">PAT</text><circle cx="120" cy="232" r="2.5" fill="${INK}"/>`,
+    back: `<path d="M46 110 Q40 36 120 34 Q200 36 194 110 Q196 146 206 166 Q186 180 168 168 L72 168 Q54 180 34 166 Q44 146 46 110Z" fill="#5a3522" stroke="${INK}" stroke-width="3"/><path d="M52 120 q0 24 -8 40 M188 120 q0 24 8 40" fill="none" stroke="#7d5038" stroke-width="3.5" stroke-linecap="round"/>`,
+    hair: `<path d="M56 112 Q50 42 120 40 Q190 42 184 112 Q180 84 158 70 Q138 80 104 66 Q72 80 56 112Z" fill="#5a3522" stroke="${INK}" stroke-width="3"/><path d="M104 66 Q108 52 120 42" fill="none" stroke="${INK}" stroke-width="2" opacity=".5"/><path d="M70 72 Q82 54 100 52 M132 50 Q154 52 168 70" fill="none" stroke="#8a5a40" stroke-width="4" stroke-linecap="round"/><rect x="150" y="60" width="26" height="8" rx="4" fill="#ff7a6b" stroke="${INK}" stroke-width="2"/>`,
+    extra: `<path d="M86 98 l-7 -5 M84 104 l-8 -2 M154 98 l7 -5 M156 104 l8 -2" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="134" r="4.5" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="180" cy="134" r="4.5" fill="#fff" stroke="${INK}" stroke-width="2"/>`,
+    glasses: `<g class="glasses"><rect x="82" y="94" width="32" height="27" rx="11" fill="rgba(255,255,255,.18)" stroke="${INK}" stroke-width="3"/><rect x="126" y="94" width="32" height="27" rx="11" fill="rgba(255,255,255,.18)" stroke="${INK}" stroke-width="3"/><path d="M114 104 H126" stroke="${INK}" stroke-width="3"/><path class="glare" d="M88 116 L102 98 M132 116 L146 98" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`,
+    body: `<path d="M30 240 Q36 188 94 176 L146 176 Q204 188 210 240Z" fill="#2f5bff" stroke="${INK}" stroke-width="3"/><path d="M94 176 L120 226 L146 176Z" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M104 182 Q120 206 136 182" fill="none" stroke="#ffcf4d" stroke-width="2.5"/><circle cx="120" cy="197" r="4.5" fill="#ff7a6b" stroke="${INK}" stroke-width="2"/><path d="M94 176 L78 200 L96 206 L120 238 M146 176 L162 200 L144 206 L120 238" fill="#2450e6" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><rect x="46" y="208" width="34" height="16" rx="3" fill="#fff" stroke="${INK}" stroke-width="2"/><text x="63" y="220" font-size="9" font-weight="800" text-anchor="middle" fill="${INK}" font-family="sans-serif">PAT</text>`,
     quirks: ["glare", "look", "nod", "📝", "glare"],
   },
   3: {
@@ -85,7 +88,7 @@ const CH = {
     skin: "#e9c3a6", browC: "#6f747c", base: { brow: "furrow", eye: "open", mouth: "flat", blush: 0 }, lid: 0.38,
     pool: ["unimpressed", "skeptical", "impatient", "annoyed", "tired", "sarcastic", "bored", "angry"],
     hair: `<ellipse cx="64" cy="98" rx="12" ry="20" fill="#9aa0a6" stroke="${INK}" stroke-width="3"/><ellipse cx="176" cy="98" rx="12" ry="20" fill="#9aa0a6" stroke="${INK}" stroke-width="3"/><ellipse cx="98" cy="66" rx="14" ry="6" fill="#fff" opacity=".55"/>`,
-    extra: `<path d="M88 123 Q98 128 108 123 M132 123 Q142 128 152 123" fill="none" stroke="#b98d70" stroke-width="2.5"/><path d="M96 66 q12 -4 24 0 q12 4 24 0 M100 74 q10 -3 20 0 q10 3 20 0" fill="none" stroke="#c99a7c" stroke-width="2" stroke-linecap="round"/><g fill="#8b7b70" opacity=".55">${[[100,150],[108,156],[116,158],[124,158],[132,156],[140,150],[104,162],[136,162],[112,166],[128,166]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2"/>`).join("")}</g><path d="M94 132 Q107 121 120 128 Q133 121 146 132 Q133 139 120 133 Q107 139 94 132Z" fill="#7b7f86" stroke="${INK}" stroke-width="2.5"/>`,
+    extra: `<path d="M88 123 Q98 128 108 123 M132 123 Q142 128 152 123" fill="none" stroke="#b98d70" stroke-width="2.5"/><path d="M96 66 q12 -4 24 0 q12 4 24 0 M100 74 q10 -3 20 0 q10 3 20 0" fill="none" stroke="#c99a7c" stroke-width="2" stroke-linecap="round"/><g fill="#8b7b70" opacity=".55">${[[100,150],[108,156],[116,158],[124,158],[132,156],[140,150],[104,162],[136,162],[112,166],[128,166]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2"/>`).join("")}</g><path class="stache" d="M94 132 Q107 121 120 128 Q133 121 146 132 Q133 139 120 133 Q107 139 94 132Z" fill="#7b7f86" stroke="${INK}" stroke-width="2.5"/>`,
     nose: `<path d="M114 106 Q104 128 120 130 Q134 128 126 106" fill="#e0ad8e" stroke="${INK}" stroke-width="2.5"/>`,
     body: `<path d="M26 240 Q32 186 92 176 L148 176 Q208 186 214 240Z" fill="#8a6a4f" stroke="${INK}" stroke-width="3"/><path d="M100 176 L120 210 L140 176Z" fill="#dfe6f3" stroke="${INK}" stroke-width="3"/><circle cx="120" cy="222" r="3.5" fill="${INK}"/><circle cx="120" cy="236" r="3.5" fill="${INK}"/><rect x="54" y="204" width="28" height="24" rx="3" fill="#7a5c43" stroke="${INK}" stroke-width="2"/><path d="M60 204 v-10 M68 204 v-12 M75 204 v-8" stroke-width="3.5" stroke-linecap="round" stroke="#e0233a"/><path d="M68 204 v-12" stroke="#2f5bff" stroke-width="3.5" stroke-linecap="round"/><path d="M40 222 q8 -4 12 4 M200 222 q-8 -4 -12 4" fill="none" stroke="#6e533c" stroke-width="3"/>`,
     prop: `<g class="mug"><rect x="176" y="194" width="34" height="40" rx="6" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M210 202 q15 0 15 13 q0 13 -15 13" fill="none" stroke="${INK}" stroke-width="3"/><text x="193" y="219" font-size="9" text-anchor="middle" font-weight="800" fill="${INK}" font-family="sans-serif">MON</text><path class="mugsteam" d="M186 186 q-5 -8 0 -14 q5 -6 0 -14 M200 186 q-5 -8 0 -14 q5 -6 0 -14" fill="none" stroke="#9aa0a6" stroke-width="2.5" stroke-linecap="round"/></g>`,
@@ -113,6 +116,7 @@ function charSVG(n) {
     <path class="heye ${side}" d="M${x - 10} 110 Q${x} 99 ${x + 10} 110" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
   return `<svg class="char c${n}" viewBox="0 0 240 240" aria-hidden="true" style="--lidbase:${c.lid || 0}">
   <g class="bob"><g class="rig">
+    <g class="act act-back"></g>
     <g class="torso">${c.body}<rect x="104" y="156" width="32" height="26" fill="${skin}" stroke="${INK}" stroke-width="3"/><path d="M105.5 158 Q120 172 134.5 158 V157.5 H105.5Z" fill="#000" opacity=".14"/></g>
     <g class="headg">
       ${c.back || ""}
@@ -128,23 +132,59 @@ function charSVG(n) {
       ${c.extra || ""}
       <g class="mouth"><path class="mfill" stroke="${INK}" stroke-width="2.5"/><path class="mline" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
       ${c.glasses || ""}
+      <g class="act act-head"></g>
     </g>
     ${c.prop || ""}
     <g class="hand"><ellipse cx="120" cy="106" rx="34" ry="24" fill="${skin}" stroke="${INK}" stroke-width="3"/><path d="M100 90 v18 M113 86 v22 M127 86 v22 M140 90 v18" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></g>
+    <g class="act act-front"></g>
   </g></g></svg>`;
 }
 
 export function avatarSVG(n) { return charSVG(n); }
 
+// Gradient and clip ids must be unique per copy: the home page holds the same scenes, and a reference to an id
+// inside a hidden section paints nothing (that is what turned the Boss's dark red wall white).
+const sceneSVG = (n) => { const u = ++uid; return SCENES[n].replace(/(id="|url\(#)([\w-]+)/g, `$1$2-${u}`); };
+export const ACT_COUNT = Object.values(ACTS).reduce((a, x) => a + Object.keys(x).length, 0);
+
 export function mountAvatar(host, n, opts = {}) {
   const c = CH[n], heavy = n >= 4;
-  host.innerHTML = `${opts.scene === false ? "" : `<div class="scene s${n}"><svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">${SCENES[n]}</svg><div class="flash"></div></div>`}
+  host.innerHTML = `${opts.scene === false ? "" : `<div class="scene s${n}"><svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">${sceneSVG(n)}</svg><div class="flash"></div></div>`}
     <div class="avbox">${charSVG(n)}<div class="fxl"></div></div>`;
   const root = host.querySelector(".char"), fxl = host.querySelector(".fxl"), scene = host.querySelector(".scene");
   const mfill = root.querySelector(".mfill"), mline = root.querySelector(".mline");
   const timers = new Set();
   const later = (f, ms) => { const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); return t; };
   let state = "idle", current = null, last = "", listenStage = 0, alive = true;
+  const layers = ["back", "head", "front"].map((k) => [k, root.querySelector(".act-" + k)]);
+  let acting = null, actT = null, bag = [];
+
+  function endAct() {
+    if (!acting) return;
+    clearTimeout(actT); acting = null; root.dataset.act = "";
+    layers.forEach(([, el]) => { el.innerHTML = ""; el.classList.remove("out"); });
+  }
+  /** Play a signature act by id, or a random one that fits the mood. Returns the id, or null if nothing fits. */
+  function act(id, moodName) {
+    const all = ACTS[n];
+    if (!all[id]) {
+      const fit = Object.keys(all).filter((k) => !moodName || all[k].m.includes(moodName));
+      if (!fit.length) return null;
+      bag = bag.length ? bag : Object.keys(all);                 // every act gets its turn before one repeats
+      id = pick(fit.filter((k) => bag.includes(k)).length ? fit.filter((k) => bag.includes(k)) : fit);
+    }
+    bag = bag.filter((k) => k !== id);
+    endAct();
+    const a = all[id], before = current;
+    acting = id;
+    layers.forEach(([k, el]) => { el.innerHTML = a[k] || ""; });
+    root.dataset.body = ""; root.dataset.act = id;
+    face({ eye: a.eye, brow: a.brow, mouth: a.mouth });
+    if (a.scene) later(() => sceneFx(a.scene), 300);
+    later(() => { if (acting === id) layers.forEach(([, el]) => el.classList.add("out")); }, a.ms - 250);
+    actT = later(() => { if (acting === id) { endAct(); face(before); } }, a.ms);
+    return id;
+  }
 
   function setMouth(m) {
     const d = MOUTHS[m] || MOUTHS.flat;
@@ -201,7 +241,8 @@ export function mountAvatar(host, n, opts = {}) {
   }
 
   /** Show an emotion by name. Picks a random combination so repeats look different. */
-  function mood(name, strong) {
+  function mood(name, strong, actId) {
+    endAct();
     let m = MOODS[name] ? name : pick(c.pool);
     if (!heavy && ["rage", "furious"].includes(m)) m = "annoyed";
     if (n <= 2 && ["mocking", "disgusted", "angry", "sarcastic"].includes(m)) m = "skeptical";
@@ -218,6 +259,8 @@ export function mountAvatar(host, n, opts = {}) {
       later(() => { const e = pick(extra); e === "slam" ? body("slam") : fx(e); }, 500);
     }
     if (n === 5 && ["angry", "furious", "rage"].includes(m)) later(() => sceneFx(pick(["surge", "bolt"])), 300);
+    if (ACTS[n][actId]) later(() => act(actId), 350);
+    else if (actId !== "none" && chance(0.45)) later(() => act(null, m), 700);
     last = m;
     return m;
   }
@@ -229,13 +272,13 @@ export function mountAvatar(host, n, opts = {}) {
   })();
   (function quirk() {
     if (!alive) return;
-    later(() => { if (state === "idle") fx(pick(c.quirks)); quirk(); }, 5000 + Math.random() * 5000);
+    later(() => { if (state === "idle" && !acting) { if (chance(0.5)) act(); else fx(pick(c.quirks)); } quirk(); }, 5000 + Math.random() * 5000);
   })();
 
   let talkT = null;
   face(c.base);
   return {
-    mood,
+    mood, act, actIds: Object.keys(ACTS[n]),
     get last() { return last; },
     talk(on) {
       state = on ? "talk" : "idle";
@@ -256,6 +299,19 @@ export function mountAvatar(host, n, opts = {}) {
       if (stage !== listenStage && heavy) { listenStage = stage; if (stage) mood(["", "impatient", "annoyed", n === 5 ? "furious" : "angry"][stage], stage === 3); }
       else if (!heavy && p === 0) { face({ eye: "open", brow: "raised", mouth: n === 1 ? "smile" : "flat" }); body("nod"); }
     },
+    /** The optional camera noticed something while the candidate talks: answer with a look, not with words. */
+    notice(k) {
+      const r = {
+        smile: { 1: ["happy", "heart_hands"], 2: ["happy"], 3: ["satisfied"], 4: ["skeptical", "stache_twitch"], 5: ["mocking"] },
+        nod: { 1: ["encouraging", "thumbs_up"], 2: ["satisfied"], 3: ["satisfied"], 4: ["neutral"], 5: ["smug"] },
+        gone: { 1: ["confused"], 2: ["confused"], 3: ["curious", "magnifier"], 4: ["annoyed", "check_watch"], 5: ["angry"] },
+        back: { 1: ["happy", "wave"], 2: ["happy"], 3: ["happy"], 4: ["unimpressed"], 5: ["sarcastic"] },
+        away: { 1: ["curious"], 2: ["curious"], 3: ["curious", "zoom_in"], 4: ["skeptical"], 5: ["impatient"] },
+        slouch: { 1: ["encouraging"], 2: ["thinking"], 3: ["skeptical"], 4: ["unimpressed"], 5: ["mocking"] },
+        gesture: { 1: ["excited"], 2: ["impressed"], 3: ["impressed"], 4: ["unimpressed"], 5: ["bored"] },
+      }[k]?.[n];
+      if (r) mood(r[0], false, r[1] || "none");
+    },
     /** React to the answer just given, before the AI replies. */
     react(m) {
       if (m.interrupted) return mood(n === 5 ? "rage" : n === 4 ? "angry" : "impatient", true);
@@ -264,6 +320,6 @@ export function mountAvatar(host, n, opts = {}) {
       if (!heavy && m.words > 25) return mood(n === 1 ? "happy" : "satisfied");
       return mood(pick(c.pool));
     },
-    destroy() { alive = false; timers.forEach(clearTimeout); clearInterval(talkT); host.innerHTML = ""; },
+    destroy() { alive = false; acting = null; timers.forEach(clearTimeout); clearInterval(talkT); host.innerHTML = ""; },
   };
 }

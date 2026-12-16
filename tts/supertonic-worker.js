@@ -4,7 +4,7 @@
 // 358 MB); the rest is the official release. Files are kept in Cache Storage after the first visit.
 //
 // Messages in:  {type: "load"}, {type: "say", id, text, lang, voice: "M1".."F5", speed, steps}, {type: "stop"}
-// Messages out: progress {pct}, ready {device}, chunk {id, pcm, sr}, done {id}, fail {id, msg}, error {msg}
+// Messages out: progress {pct}, ready {device}, chunk {id, pcm, sr, text, rate, ahead}, done {id}, fail {id, msg}, error {msg}
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs";
 
 const OFFICIAL = "https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/";
@@ -17,11 +17,13 @@ const FILES = {
 };
 const CACHE = "supertonic3-v1";
 ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+// Threads need a cross-origin isolated page (headers in vercel.json); four of them cut the time by about a third.
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 
 let cfg, indexer, S = null, loading = null;
 const device = "wasm";
 const styles = new Map();
+let autoSteps = 5, rate = 1, extra = 0.1; // rate: seconds of work per second of speech at 5 steps; extra: for each further step
 let current = 0; // id of the request being spoken; a stop makes it stale
 
 const post = (m, t) => self.postMessage(m, t || []);
@@ -61,7 +63,16 @@ async function load() {
   // WebGPU hung on these int8 graphs in testing, so the CPU (WebAssembly) backend is used; it runs about real time.
   S = await make(["wasm"]);
   await style("M1");
-  await synth("Hi.", "en", await style("M1"), 1.05, 2); // warm-up
+  // Warm-up, and a measurement: how many refinement steps this computer can afford while staying ahead of the
+  // playback. Fewer than 5 steps makes every voice audibly hoarse, more than 8 brings nothing.
+  const m1 = await style("M1");
+  await synth("Hi.", "en", m1, 1.05, 2);
+  const line = "Great, let's start with something simple.", t0 = performance.now();
+  const a = await synth(line, "en", m1, 1.05, 2), t1 = performance.now();
+  await synth(line, "en", m1, 1.05, 5);
+  const sec = a.pcm.length / a.sr, two = (t1 - t0) / 1000 / sec, five = (performance.now() - t1) / 1000 / sec, per = Math.max(0.01, (five - two) / 3);
+  autoSteps = Math.max(5, Math.min(8, Math.floor(5 + (0.75 - five) / per)));
+  rate = five; extra = per;
   post({ type: "ready", device });
 }
 
@@ -110,7 +121,7 @@ async function synth(text, lang, st, speed, steps) {
 }
 
 // Sentences, with very short ones merged into the next so each chunk has some melody. The first chunk is cut at
-// its first comma when it is long, so the voice starts sooner; later long sentences are cut at commas too.
+// its first comma only when it is very long: cutting costs melody, and the page holds the start back just enough.
 function sentences(text) {
   const parts = String(text).replace(/\s+/g, " ").trim().match(/[^.!?…]+(?:[.!?…]+["'»”)]*|$)\s*/g) || [text];
   const out = [];
@@ -122,17 +133,28 @@ function sentences(text) {
     const m = s.slice(18).search(/[,;:—–-]\s/);
     return m < 0 || m + 20 > s.length - 12 ? [s] : [s.slice(0, m + 19).trim(), s.slice(m + 19).trim()];
   };
-  return out.flatMap((s, i) => (i === 0 ? cut(s, 50) : cut(s, 120)));
+  return out.flatMap((s, i) => (i === 0 ? cut(s, 60) : cut(s, 170)));
 }
 
 async function say({ id, text, lang, voice, speed, steps }) {
   try {
     const st = await style(voice || "M1");
-    for (const s of sentences(text)) {
+    const parts = sentences(text);
+    let made = 0, since = 0, perChar = 0.075;
+    for (let i = 0; i < parts.length; i++) {
       if (current !== id) return;
-      const { pcm, sr } = await synth(s, lang, st, speed || 1.05, steps || 5);
+      const t0 = performance.now();
+      // the first words come as soon as possible; later ones get extra polish only when there is time for it
+      const lead = i ? made - (t0 - since) / 1000 : 0, len = parts[i].length * perChar;
+      const n = steps || Math.max(5, Math.min(autoSteps, Math.floor(5 + (lead * 0.7 - len * rate) / (len * extra))));
+      const { pcm, sr } = await synth(parts[i], lang, st, speed || 1.05, n);
       if (current !== id) return;
-      post({ type: "chunk", id, pcm, sr }, [pcm.buffer]);
+      const sec = pcm.length / sr;
+      rate = 0.5 * rate + 0.5 * Math.max(0.05, (performance.now() - t0) / 1000 / sec - extra * (n - 5));
+      if (!i) since = performance.now();
+      made += sec; perChar = sec / parts[i].length;
+      // ahead: expected seconds of speech still to come, so the page knows when it can start without running dry
+      post({ type: "chunk", id, pcm, sr, text: parts[i], rate, ahead: parts.slice(i + 1).map((x) => (x.length / parts[i].length) * sec) }, [pcm.buffer]);
     }
     post({ type: "done", id });
   } catch (e) { post({ type: "fail", id, msg: String(e?.message || e) }); }

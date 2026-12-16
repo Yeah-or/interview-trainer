@@ -1,0 +1,152 @@
+/* Signature acts (acts.js): small reusable prop animations; --d is the start delay. */
+.char .act *{transform-origin:center}
+.char .act .o-b{transform-origin:bottom center}
+.char .act .o-t{transform-origin:top center}
+.char .act{transition:opacity .3s}
+.char .act.out{opacity:0}
+
+.act .a-up{animation:ac-up .5s cubic-bezier(.3,1.4,.5,1) var(--d,0s) both}
+.act .a-pop{animation:ac-pop .4s cubic-bezier(.3,1.6,.5,1) var(--d,0s) both}
+.act .a-drop{animation:ac-drop .6s cubic-bezier(.3,1.4,.5,1) both}
+.act .a-grow{animation:ac-grow .9s cubic-bezier(.3,1.5,.5,1) both}
+.act .a-rise{animation:ac-rise 1.5s ease-out var(--d,0s) both}
+.act .a-twk{animation:ac-twk .7s ease-in-out var(--d,0s) 3 both}
+.act .a-beat{animation:ac-pop .4s var(--d,0s) both,ac-beat .5s ease-in-out calc(var(--d,0s) + .4s) infinite alternate}
+.act .a-spin{animation:ac-spin .55s linear infinite}.act .a-spin.slow{animation-duration:3s}
+.act .a-spinr{animation:ac-spin .55s linear infinite reverse}.act .a-spinr.slow{animation-duration:3s}
+.act .a-spinpop{animation:ac-spinpop 2.4s ease-in-out both}
+.act .a-wave{animation:ac-wave .34s ease-in-out .3s infinite alternate}
+.act .a-shake{animation:ac-shakeud .14s ease-in-out var(--d,0s) infinite alternate}
+.act .a-burst{animation:ac-burst 1.5s cubic-bezier(.1,.7,.4,1) var(--d,0s) both}
+.act .a-slap{animation:ac-slap 1.9s cubic-bezier(.3,1.3,.5,1) both}
+.act .a-peek{animation:ac-peek 3.3s ease both}
+.act .a-flap{animation:ac-flap .4s ease-in-out infinite alternate}
+.act .a-pant{transform-origin:top center;animation:ac-pant .22s ease-in-out infinite alternate}
+.act .a-draw{stroke-dasharray:700;animation:ac-draw 2.2s ease-in-out .4s both}
+.act .a-write{animation:ac-write .5s ease-in-out .4s infinite alternate}
+.act .a-jig{animation:ac-jig .18s ease-in-out .4s infinite alternate}
+.act .a-clapl{animation:ac-clapl .2s ease-in-out .4s infinite alternate}
+.act .a-clapr{animation:ac-clapr .2s ease-in-out .4s infinite alternate}
+.act .a-sip{animation:ac-sip 2.9s ease both}
+.act .a-stick{animation:ac-stick .5s cubic-bezier(.3,1.5,.5,1) both}
+.act .a-tapdown{animation:ac-up .4s both,ac-tapd .3s ease .5s 5}
+.act .a-buzz{animation:ac-buzz .08s linear infinite alternate}
+.act .a-stamp{animation:ac-stamp 1.2s cubic-bezier(.5,0,.7,1) both}
+.act .a-stampmark{animation:ac-pop .25s .72s both}
+.act .a-scan{animation:ac-scan 1.3s ease-in-out .4s infinite alternate}
+.act .a-look{animation:ac-look .8s ease-in-out infinite alternate}
+.act .a-glow{animation:ac-glow .4s ease-in-out infinite alternate}
+.act .a-orbit{transform-box:view-box!important;transform-origin:120px 100px!important;animation:ac-spin 3.6s linear var(--d,0s) infinite}
+.act .a-key{animation:ac-key .63s steps(2) var(--d,0s) infinite}
+.act .a-boom{transform-origin:bottom center!important;animation:ac-boom .6s cubic-bezier(.2,1.5,.4,1) var(--d,0s) both}
+.act .a-pour{animation:ac-pour 3.3s ease both}
+.act .a-stream{animation:ac-stream 2s ease var(--d,0s) both}
+.act .a-paper{animation:ac-paper 3.7s ease both}
+.act .a-rain{animation:ac-rain .8s linear var(--d,0s) infinite}
+.act .a-tapf{animation:ac-tapf .25s ease-in-out .5s infinite alternate}
+.act .a-bubble{transform-origin:left center!important;animation:ac-bubble 1.3s ease-in-out infinite alternate}
+.act .a-squish{animation:ac-squish .4s ease-in-out .4s infinite alternate}
+.act .a-throw{animation:ac-throw 2.4s cubic-bezier(.5,0,.9,.6) both}
+.act .a-spider{animation:ac-spider 4s ease-in-out both}
+.act .a-fire{animation:ac-fire 2.6s ease both}
+.act .a-tail{animation:ac-tail .5s ease-in-out infinite alternate}
+.act .a-steaml{animation:ac-steaml .9s ease-out var(--d,0s) infinite both}
+.act .a-steamr{animation:ac-steamr .9s ease-out var(--d,0s) infinite both}
+.act .a-punch{animation:ac-punch 1.3s cubic-bezier(.6,0,.4,1) both}
+.act .a-crack{animation:ac-crack 2.6s steps(1) both}
+.act .a-fan{animation:ac-fan .3s ease-in-out infinite alternate}
+.act .a-laser{transform-origin:top center!important;animation:ac-laser 2.1s ease var(--d,0s) both}
+.act .a-feed{animation:ac-feed 2.6s linear .6s both}
+.act .a-strip{transform-origin:top center!important;animation:ac-strip 1.6s ease-in calc(.9s + var(--d,0s)) infinite both}
+.act .a-thrust{animation:ac-thrust .42s ease-in-out .5s infinite alternate}
+.act .a-flick{transform-origin:bottom center!important;animation:ac-flick .18s ease-in-out infinite alternate}
+
+@keyframes ac-up{from{transform:translateY(110px);opacity:0}}
+@keyframes ac-pop{from{transform:scale(0);opacity:0}}
+@keyframes ac-drop{from{transform:translateY(-120px);opacity:0}}
+@keyframes ac-grow{from{transform:scale(.3,0);opacity:0}}
+@keyframes ac-rise{0%{transform:translateY(16px) scale(.5);opacity:0}25%{opacity:1}100%{transform:translateY(-44px) scale(1.1);opacity:0}}
+@keyframes ac-twk{0%,100%{transform:scale(.3);opacity:0}50%{transform:scale(1.15);opacity:1}}
+@keyframes ac-beat{to{transform:scale(1.18)}}
+@keyframes ac-spin{to{transform:rotate(360deg)}}
+@keyframes ac-spinpop{0%{transform:scale(0) rotate(-180deg)}20%{transform:scale(1.2)}50%{transform:scale(1) rotate(20deg)}80%{transform:scale(1.25) rotate(-20deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes ac-wave{from{transform:rotate(-13deg)}to{transform:rotate(17deg)}}
+@keyframes ac-shakeud{from{transform:translateY(5px) rotate(-7deg)}to{transform:translateY(-7px) rotate(7deg)}}
+@keyframes ac-burst{0%{transform:none;opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(var(--bx),calc(var(--by) + 70px)) rotate(540deg);opacity:0}}
+@keyframes ac-slap{0%{transform:translateY(160px) scale(.3);opacity:0}35%{transform:translateY(10px) scale(.75);opacity:1}48%{transform:scale(1.25)}62%,80%{transform:scale(1.05);opacity:1}100%{transform:translateY(60px) scale(.6);opacity:0}}
+@keyframes ac-peek{0%,100%{transform:translateY(120px)}18%,82%{transform:none}50%{transform:translateY(-6px)}}
+@keyframes ac-flap{to{transform:rotate(9deg)}}
+@keyframes ac-pant{to{transform:scaleY(1.35)}}
+@keyframes ac-draw{from{stroke-dashoffset:700}to{stroke-dashoffset:0}}
+@keyframes ac-write{from{transform:translate(-22px,-8px)}to{transform:translate(8px,6px)}}
+@keyframes ac-jig{from{transform:translate(-3px,2px)}to{transform:translate(3px,-3px)}}
+@keyframes ac-clapl{from{transform:translateX(-12px)}to{transform:translateX(10px)}}
+@keyframes ac-clapr{from{transform:translateX(12px)}to{transform:translateX(-10px)}}
+@keyframes ac-sip{0%{transform:translateY(110px)}22%{transform:translateY(16px)}38%,72%{transform:translateY(-8px) rotate(-12deg)}100%{transform:translateY(20px)}}
+@keyframes ac-stick{from{transform:scale(2.4) rotate(18deg);opacity:0}}
+@keyframes ac-tapd{50%{transform:translateY(-12px)}}
+@keyframes ac-buzz{from{transform:translateX(-2px) rotate(-3deg)}to{transform:translateX(2px) rotate(3deg)}}
+@keyframes ac-stamp{0%{transform:translateY(-70px);opacity:0}30%,45%{transform:translateY(-50px);opacity:1}60%{transform:translateY(16px)}75%{transform:translateY(16px)}100%{transform:translate(40px,-30px)}}
+@keyframes ac-scan{from{transform:translate(6px,-4px)}to{transform:translate(-46px,6px)}}
+@keyframes ac-look{from{transform:translate(-6px,-3px)}to{transform:translate(6px,4px)}}
+@keyframes ac-glow{from{opacity:.35;transform:scale(.9)}to{opacity:.9;transform:scale(1.15)}}
+@keyframes ac-key{50%{opacity:.35}}
+@keyframes ac-boom{from{transform:scale(0);opacity:0}}
+@keyframes ac-pour{0%{transform:translateY(-90px);opacity:0}20%{transform:none;opacity:1}32%,78%{transform:rotate(24deg);opacity:1}100%{transform:translateY(-90px);opacity:0}}
+@keyframes ac-stream{0%{transform:scaleY(0)}20%,80%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+@keyframes ac-paper{0%{transform:translateY(120px)}15%,42%{transform:translateY(-58px)}56%,72%{transform:translateY(6px)}84%{transform:translateY(-30px)}100%{transform:translateY(120px)}}
+@keyframes ac-rain{0%{transform:none;opacity:0}15%{opacity:1}100%{transform:translateY(110px);opacity:0}}
+@keyframes ac-tapf{from{transform:translateY(-7px)}to{transform:translateY(5px)}}
+@keyframes ac-bubble{from{transform:scale(.25)}to{transform:scale(1.25)}}
+@keyframes ac-squish{from{transform:none}to{transform:scale(.62,1.3)}}
+@keyframes ac-throw{0%{transform:translateY(70px) scale(.6);opacity:0}15%,40%{transform:scale(.8);opacity:1}48%{transform:translateY(12px) scale(.6) rotate(-30deg)}80%{transform:translateY(-60px) scale(3.4) rotate(300deg);opacity:1}100%{transform:translateY(90px) scale(3.8) rotate(330deg);opacity:0}}
+@keyframes ac-spider{0%{transform:translateY(-130px)}30%{transform:translateY(14px)}45%{transform:translateY(-8px)}60%,78%{transform:translateY(4px)}100%{transform:translateY(-130px)}}
+@keyframes ac-fire{0%,18%{transform:scale(0)}30%{transform:scale(1.05)}40%{transform:scale(.94,1.08)}50%{transform:scale(1.08,.96)}60%{transform:scale(.95,1.1)}75%{transform:scale(1.06);opacity:1}100%{transform:scale(.2,0);opacity:0}}
+@keyframes ac-tail{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}
+@keyframes ac-steaml{0%{transform:scale(.3);opacity:0}25%{opacity:1}100%{transform:translate(-46px,-34px) scale(1.6);opacity:0}}
+@keyframes ac-steamr{0%{transform:scale(.3);opacity:0}25%{opacity:1}100%{transform:translate(46px,-34px) scale(1.6);opacity:0}}
+@keyframes ac-punch{0%{transform:translateY(150px) scale(.4);opacity:0}25%{transform:translateY(30px) scale(.55);opacity:1}42%{transform:scale(1.7)}55%{transform:scale(1.6);opacity:1}100%{transform:translateY(160px) scale(.6);opacity:0}}
+@keyframes ac-crack{0%{opacity:0}20%{opacity:1}100%{opacity:1}}
+@keyframes ac-fan{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes ac-laser{0%{transform:scaleY(0);opacity:0}12%{transform:scaleY(1);opacity:1}30%{opacity:.7}45%{opacity:1}60%{opacity:.75}85%{opacity:1}100%{opacity:0}}
+@keyframes ac-feed{to{transform:translateY(66px);clip-path:inset(0 0 86% 0)}}
+@keyframes ac-strip{0%{transform:scaleY(0)}60%{transform:scaleY(1);opacity:1}100%{transform:translateY(40px);opacity:0}}
+@keyframes ac-thrust{from{transform:translateY(8px)}to{transform:translateY(-16px)}}
+@keyframes ac-flick{from{transform:scaleY(.8)}to{transform:scaleY(1.25)}}
+
+/* whole-body parts of the acts */
+.char[data-act=dance] .rig{animation:ab-dance .9s ease-in-out infinite}
+.char[data-act=high_five] .rig{animation:av-jump .8s .5s cubic-bezier(.3,1.4,.5,1)}
+.char[data-act=flower_hair] .headg{transform:rotate(5deg)}
+.char[data-act=star_eyes] .rig{animation:av-bounce .4s ease 5}
+.char[data-act=sunglasses] .headg{animation:ab-cool 2.4s .6s ease}
+.char[data-act=take_notes] .headg,.char[data-act=calculator] .headg,.char[data-act=red_pen] .headg{transform:rotate(3deg) translateY(5px)}
+.char[data-act=tea] .headg{transform:translateY(-3px) rotate(-3deg)}
+.char[data-act=phone_oops] .rig{animation:av-recoil .6s ease}
+.char[data-act=golf_clap] .headg{animation:av-nod .7s ease 3}
+.char[data-act=zoom_in] .rig{animation:ab-zoom 2.5s cubic-bezier(.3,1.2,.5,1)}
+.char[data-act=gears] .headg{animation:ab-gears .2s linear infinite alternate}
+.char[data-act=mind_blown] .rig{animation:av-slam .7s .2s ease}
+.char[data-act=detective] .headg{animation:ab-detect 2.6s .5s ease-in-out}
+.char[data-act=nap] .headg{animation:ab-nap 4.1s ease-in-out}
+.char[data-act=rain_cloud] .rig{transform:translateY(12px)}
+.char[data-act=stache_twitch] .stache{transform-origin:center;animation:ab-stache .16s ease-in-out infinite alternate}
+.char[data-act=check_watch] .headg{transform:translateY(6px) rotate(-4deg)}
+.char[data-act=stress_ball] .rig{animation:av-tremble .07s linear infinite alternate}
+.char[data-act=fire_breath] .rig{animation:ab-breathe 2.7s ease}
+.char[data-act=kettle] .headg{animation:ab-kettle 2.9s ease-in}
+.char[data-act=kettle] .flush,.char[data-act=fire_breath] .flush,.char[data-act=laser_eyes] .flush{opacity:.45}
+.char[data-act=punch_screen] .rig{animation:av-tremble .07s linear .5s 12 alternate}
+.char[data-act=evil_laugh] .headg{animation:ab-laugh .22s ease-in-out infinite alternate}
+.char[data-act=laser_eyes] .rig{animation:av-tremble .06s linear infinite alternate}
+.char[data-act=crown] .headg{transform:rotate(-4deg) translateY(-2px)}
+@keyframes ab-dance{0%,100%{transform:translateX(-12px) rotate(-5deg)}25%,75%{transform:translateY(-9px)}50%{transform:translateX(12px) rotate(5deg)}}
+@keyframes ab-cool{30%{transform:rotate(-7deg)}60%{transform:translateY(5px)}}
+@keyframes ab-zoom{0%,100%{transform:none}20%,80%{transform:scale(1.42) translateY(22px)}}
+@keyframes ab-gears{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+@keyframes ab-detect{30%{transform:rotate(-8deg)}65%{transform:rotate(8deg)}}
+@keyframes ab-nap{0%{transform:none}35%,74%{transform:rotate(11deg) translateY(17px)}80%{transform:translateY(-9px) rotate(-3deg)}90%{transform:none}}
+@keyframes ab-stache{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-2px)}}
+@keyframes ab-breathe{0%,100%{transform:none}18%{transform:scale(1.05) rotate(-2deg)}32%,78%{transform:scale(1.1) translateY(8px)}}
+@keyframes ab-kettle{0%{transform:none}55%{transform:scale(1.08)}60%{transform:scale(1.1) rotate(-2deg)}65%{transform:scale(1.12) rotate(2deg)}70%{transform:scale(1.14) rotate(-2deg)}80%{transform:scale(1.17) rotate(2deg)}88%{transform:scale(.94)}100%{transform:none}}
+@keyframes ab-laugh{from{transform:rotate(-5deg) translateY(-6px)}to{transform:rotate(4deg) translateY(3px)}}

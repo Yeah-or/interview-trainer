@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="avatars.css">
+<link rel="stylesheet" href="acts.css">
 <script>if (location.hostname.endsWith("github.io")) location.replace("https://interview-trainer-sigma-wheat.vercel.app/");</script>
 </head>
 <body>
@@ -59,7 +60,7 @@
   </ol>
   <div class="stats">
    <div class="stat reveal"><b data-count="5">0</b><span data-t="stat.1"></span></div>
-   <div class="stat reveal"><b data-count="24">0</b><span data-t="stat.2"></span></div>
+   <div class="stat reveal"><b data-count="74">0</b><span data-t="stat.2"></span></div>
    <div class="stat reveal"><b data-count="100">0</b><span data-t="stat.3"></span></div>
    <div class="stat reveal"><b data-count="0">0</b><span data-t="stat.4"></span></div>
   </div>
@@ -114,6 +115,8 @@
      <select id="voice"><option value="1" data-t="voice.1"></option><option value="0" data-t="voice.0"></option></select><button type="button" class="vtry" id="vtry" data-t="voice.try"></button><p class="hint hidden" id="voicenote"></p></div>
    </div>
 
+   <div class="field camfield" id="camfield"><label class="check"><input type="checkbox" id="cam"> <span data-t="cam.label"></span></label><p class="hint" data-t="cam.hint"></p></div>
+
    <button class="btn btn-primary btn-lg" id="go" type="submit" data-t="go">Start the interview 🎤</button>
    <p class="hint center" id="capnote"></p>
   </form>
@@ -136,7 +139,7 @@
    <div class="stagebox" id="stagebox"></div>
    <div class="stagetop"><span class="who-name" id="whoname"></span><span class="status" id="st" aria-live="polite"></span></div>
    <div class="saybubble"><p class="said" id="said"></p><p class="typing hidden" id="typing"><i></i><i></i><i></i></p></div>
-   <div class="selftile" aria-hidden="true"><span class="st-av">🙂</span><span class="st-name" id="selfname">You</span><svg class="st-off" viewBox="0 0 24 24"><path d="M3 3l18 18M15 10.5V7a1 1 0 0 0-1-1H8.5M4 6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1.5M15 10l5-3v10l-5-3"/></svg></div>
+   <button class="selftile" id="selftile" type="button" aria-pressed="false"><video id="selfvid" playsinline muted></video><span class="st-av">🙂</span><span class="st-name" id="selfname">You</span><svg class="st-off" viewBox="0 0 24 24"><path d="M3 3l18 18M15 10.5V7a1 1 0 0 0-1-1H8.5M4 6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1.5M15 10l5-3v10l-5-3"/></svg></button>
    <div class="connect hidden" id="connect" aria-live="polite">
     <div class="cn-ring"><span class="cn-face" id="cnface"></span></div>
     <p class="cn-name" id="cnname"></p>

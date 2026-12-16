@@ -411,7 +411,7 @@ async function speak(request) {
       chunks.push(raw);
       // Sent ahead so that the page can start playing; limited by itself, the final clip is limited as a whole.
       const audio = limitPeak(Float32Array.from(raw));
-      post({ type: "sentence", id: request.id, index, total: sentences.length, phonemes: phonemeLine(phonemes), audio, sampleRate },
+      post({ type: "sentence", id: request.id, text: sentences[index], index, total: sentences.length, phonemes: phonemeLine(phonemes), audio, sampleRate },
            [audio.buffer]);
     }
   }
