@@ -153,6 +153,7 @@ textarea{resize:vertical;min-height:104px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 5px rgba(47,91,255,.14)}
 ::placeholder{color:#9aa6c8}
 .hint{font-size:14px;color:var(--muted);font-weight:600}
+.vtry{margin-top:8px;font:inherit;font-size:14px;font-weight:700;color:var(--blue,#2563eb);background:none;border:0;padding:4px 0;cursor:pointer}.vtry:hover{text-decoration:underline}#voicenote{margin-top:6px}
 .levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .lv{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;background:var(--ice);border:1.5px solid var(--line);border-radius:20px;padding:14px 8px 14px;cursor:pointer;transition:transform .35s var(--spring),box-shadow .3s,border-color .2s,background .2s}
 .lv .face{width:72px;height:72px;border-radius:50%;background:color-mix(in srgb,var(--c) 35%,#fff);overflow:clip;transition:transform .4s var(--spring)}

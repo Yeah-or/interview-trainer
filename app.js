@@ -1,7 +1,7 @@
 import { UI } from "./i18n.js";
 import { mountAvatar, avatarSVG } from "./avatars.js";
 import { mountLogos } from "./logo.js";
-import { cloudVoice } from "./voice.js";
+import { cloudVoice, browserVoice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -72,23 +72,7 @@ const dict = SR && {
   },
 };
 
-function pickVoice(lang) {
-  const vs = synth ? synth.getVoices() : [];
-  const loc = LOCALE[lang];
-  return vs.find((v) => v.lang === loc && /google|natural|premium|enhanced|neural/i.test(v.name)) || vs.find((v) => v.lang === loc) || vs.find((v) => v.lang.startsWith(lang));
-}
-function speakText(text, lang, level) {
-  if (!synth) return Promise.resolve();
-  return new Promise((res) => {
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = LOCALE[lang]; const v = pickVoice(lang); if (v) u.voice = v;
-    u.rate = level >= 4 ? 1.08 : 1; u.pitch = level === 1 ? 1.15 : level >= 4 ? 0.85 : 1;
-    u.onend = u.onerror = () => res();
-    synth.speak(u);
-  });
-}
-synth && synth.getVoices();
+const speakText = (text, lang, level, mood) => browserVoice.speak(text, level, mood, LOCALE[lang] || "en-US");
 
 /* ---------- state ---------- */
 let level = 2;
@@ -110,7 +94,7 @@ function applyUI() {
   if (cfg) uiMic();
   if (lastRes && !$("res").classList.contains("hidden")) renderRes(lastRes.r, lastRes.n, true);
 }
-document.querySelectorAll(".uiswitch").forEach((b) => (b.onclick = () => { ui = ui === "en" ? "uk" : "en"; store.set("it-ui", ui); applyUI(); }));
+document.querySelectorAll(".uiswitch").forEach((b) => (b.onclick = () => { ui = ui === "en" ? "uk" : "en"; store.set("it-ui", ui); applyUI(); voiceNote(); }));
 
 /* ---------- home ---------- */
 var revealCheck;
@@ -132,6 +116,15 @@ function pickLevel(n) {
   level = n;
   document.querySelectorAll(".lv").forEach((x) => x.setAttribute("aria-checked", +x.dataset.n === n));
   $("l5warn").classList.toggle("hidden", n !== 5);
+  voiceNote();
+}
+function voiceNote() {
+  const on = $("voice").value === "1" && browserVoice.supported(), loc = LOCALE[$("lang").value] || "en-US", el = $("voicenote");
+  $("vtry").classList.toggle("hidden", !on);
+  if (!on) return el.classList.add("hidden");
+  const q = browserVoice.quality(loc), name = browserVoice.voiceName(loc, level);
+  el.textContent = q >= 50 ? t("voice.ok")(name.replace(/^Microsoft\s+|\s*\(.*\)$|\s+Online.*$/g, "")) : t("voice.weak");
+  el.classList.remove("hidden");
 }
 $("levels").onclick = (e) => { const b = e.target.closest(".lv"); if (b) pickLevel(+b.dataset.n); };
 $("levels").onkeydown = (e) => {
@@ -237,10 +230,10 @@ async function aiTurn() {
   if (cfg.voice === "1" && cloudVoice.available) {
     setStage("speaking", t("speaking")); showSaid(say); av?.talk(true);
     const ok = !ended && (await cloudVoice.speak(say, cfg.level, r.mood, cfg.lang));
-    if (!ok && synth && !ended) await speakText(say, cfg.lang, cfg.level);
+    if (!ok && synth && !ended) await speakText(say, cfg.lang, cfg.level, r.mood);
     av?.talk(false);
   }
-  else if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); av?.talk(true); await speakText(say, cfg.lang, cfg.level); av?.talk(false); }
+  else if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); av?.talk(true); await speakText(say, cfg.lang, cfg.level, r.mood); av?.talk(false); }
   else { setStage("", ""); showSaid(say); const a0 = av; a0?.talk(true); setTimeout(() => a0?.talk(false), Math.min(6000, 600 + say.split(/\s+/).length * 230)); }
   busy = false; $("mic").disabled = false;
   if (r.end || aiTurns() > cfg.count) { ended = true; setStage("", t("finished")); setTimeout(evaluate, 1200); return; }
@@ -274,7 +267,7 @@ function clearTimers() { clearTimeout(itimer); clearInterval(tick); $("tbar").cl
 function startMic() {
   cloudVoice.stop();
   if (!dict || busy || ended) return;
-  synth && synth.cancel();
+  browserVoice.stop();
   try { dict.start(LOCALE[cfg.lang]); } catch { $("tip").textContent = t("micfail"); return; }
   buf = ""; startAt = Date.now(); firstAt = 0; interrupted = false; listening = true; uiMic();
   $("live").textContent = t("listening");
@@ -358,7 +351,7 @@ function start() {
 $("setupform").onsubmit = (e) => { e.preventDefault(); start(); };
 $("stop").onclick = () => {
   if (listening) { clearTimers(); listening = false; uiMic(); dict.stop(); }
-  synth && synth.cancel(); cloudVoice.stop(); ended = true;
+  browserVoice.stop(); cloudVoice.stop(); ended = true;
   if (!hist.some((h) => h.who === "me")) { show("home"); return; }
   evaluate();
 };
@@ -465,3 +458,8 @@ $("harder").onclick = () => {
 };
 $("home-btn").onclick = () => { show("home"); $("setup").scrollIntoView(); };
 $("brandhome").onclick = (e) => { e.preventDefault(); show("home"); };
+["voice", "lang"].forEach((id) => $(id).addEventListener("change", voiceNote));
+speechSynthesis?.addEventListener?.("voiceschanged", voiceNote);
+$("vtry").addEventListener("click", () => browserVoice.speak(sampleFor($("lang").value), level, "happy", LOCALE[$("lang").value] || "en-US"));
+const sampleFor = (lang) => ({ en: "Hi! Great to meet you. So, tell me a little about yourself.", uk: "Привіт! Дуже приємно познайомитись. Розкажіть, будь ласка, трохи про себе.", pl: "Cześć! Miło cię poznać. Opowiedz mi trochę o sobie.", de: "Hallo! Schön, Sie kennenzulernen. Erzählen Sie mir ein bisschen über sich.", es: "¡Hola! Encantado de conocerte. Cuéntame un poco sobre ti.", fr: "Bonjour ! Ravi de vous rencontrer. Parlez-moi un peu de vous." }[lang] || "Hi!");
+voiceNote();
