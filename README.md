@@ -18,7 +18,7 @@ A friendly, judgement-free place to practice job interviews out loud with an AI 
   5. **Boss From Hell (18+):** rude, swears, cuts you off after 35 seconds. A composure test. It only attacks the substance of your answers, never your speech or accent.
 - **Score out of 100** across seven skills: confidence, speech clarity, structure, competence, overall ability, courtesy and composure under pressure.
 - **Animated interviewers:** each one is a cartoon character with their own live scene (sunny garden, glass office, lab, gloomy Monday office, hell HQ). The AI picks one of 24 emotions for every line, and each emotion mixes random brows, eyes, mouth, body moves and effects, so reactions rarely repeat. Greg and the Boss add meltdowns: steam, veins, table slams, lightning and flames.
-- **Human voices:** each character has their own OpenAI voice (`gpt-realtime-2.1-mini` via the Realtime API, proxied by `api/tts.js` and streamed to the browser). The mood the AI picks for each line sets the emotion. Works in every interview language. Needs `OPENAI_API_KEY` in Vercel; without it the browser voice is used.
+- **Neural voices, free, in the browser:** Ukrainian interviews use [liltts](https://github.com/skypro1111/liltts) (Apache-2.0 code in `tts/liltts/`, MIT weights): two base voices turned into five characters with pitch and pace, and 12 emotion styles chosen from the mood the AI gives each line. English and the other languages use [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M model; int8 vector estimator and vocoder from the sherpa-onnx build) with a different preset voice per character. Models download once (about 80 MB / 150 MB) into the browser cache. If a model can't run, the best voice built into the browser is used.
 - **Feedback:** strengths, things to work on, a stronger version of your weakest answer and ready-made phrases.
 - **Site language:** English or Ukrainian (switch in the top bar). The feedback report follows the site language.
 - **Interview language,** chosen separately: English, Ukrainian, Polish, German, Spanish or French.
@@ -32,7 +32,7 @@ A friendly, judgement-free place to practice job interviews out loud with an AI 
 
 ## How it works
 
-- `index.html`, `style.css`, `app.js`, `i18n.js` (interface strings), `avatars.js` + `avatars.css` (characters, emotions), `scenes.js` (backgrounds), `voice.js` (streamed character voices): the front end. Speech recognition (`SpeechRecognition`) runs in the browser at no cost.
+- `index.html`, `style.css`, `app.js`, `i18n.js` (interface strings), `avatars.js` + `avatars.css` (characters, emotions), `scenes.js` (backgrounds), `voice.js` + `tts/` (neural character voices): the front end. Speech recognition (`SpeechRecognition`) runs in the browser at no cost.
 - `api/turn.js`: the interviewer's next line. `api/evaluate.js`: the final score.
 - `lib/core.js`: prompts, input validation and rate limits. The model is **Claude Haiku 5.5**, called through the [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) with JSON-schema structured output. Prompts are built on the server, so the key can only be used to run interviews.
 - Hosting: Vercel (free Hobby plan). Every push to `main` redeploys the site.
@@ -42,7 +42,6 @@ A friendly, judgement-free place to practice job interviews out loud with an AI 
 | Variable | Required | Purpose |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | yes | Claude API key from platform.claude.com |
-| `OPENAI_API_KEY` | no | Enables the human character voices (OpenAI Realtime). Without it the browser voice is used. |
 | `ACCESS_CODE` | no | When set, the trainer only works with this code (for a private beta) |
 
 Per-IP limits: 80 interviewer turns and 8 evaluations per hour. Also set a monthly spend limit in the Anthropic Console (Settings → Limits) as a hard cap.

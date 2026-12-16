@@ -1,7 +1,7 @@
 import { UI } from "./i18n.js";
 import { mountAvatar, avatarSVG } from "./avatars.js";
 import { mountLogos } from "./logo.js";
-import { cloudVoice, browserVoice } from "./voice.js";
+import { neuralVoice, browserVoice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -119,9 +119,15 @@ function pickLevel(n) {
   voiceNote();
 }
 function voiceNote() {
-  const on = $("voice").value === "1" && browserVoice.supported(), loc = LOCALE[$("lang").value] || "en-US", el = $("voicenote");
+  const on = $("voice").value === "1" && browserVoice.supported(), lang = $("lang").value, loc = LOCALE[lang] || "en-US", el = $("voicenote");
   $("vtry").classList.toggle("hidden", !on);
   if (!on) return el.classList.add("hidden");
+  el.classList.remove("hidden");
+  if (neuralVoice.supported() && neuralVoice.status(lang) !== "error") {
+    const st = neuralVoice.status(lang);
+    el.textContent = st === "ready" ? t("voice.neuralok") : t("voice.neural")(lang === "uk" ? 80 : 150);
+    return;
+  }
   const q = browserVoice.quality(loc), name = browserVoice.voiceName(loc, level);
   el.textContent = q >= 50 ? t("voice.ok")(name.replace(/^Microsoft\s+|\s*\(.*\)$|\s+Online.*$/g, "")) : t("voice.weak");
   el.classList.remove("hidden");
@@ -227,9 +233,15 @@ async function aiTurn() {
   hist.push({ who: "ai", text: say });
   addMsg("ai", say); drawDots();
   av?.think(false); av?.mood(r.mood);
-  if (cfg.voice === "1" && cloudVoice.available) {
-    setStage("speaking", t("speaking")); showSaid(say); av?.talk(true);
-    const ok = !ended && (await cloudVoice.speak(say, cfg.level, r.mood, cfg.lang));
+  if (cfg.voice === "1" && neuralVoice.supported() && neuralVoice.status(cfg.lang) !== "error") {
+    showSaid(say); av?.talk(true);
+    if (neuralVoice.status(cfg.lang) !== "ready") {
+      setStage("speaking", t("voiceload") + "…");
+      neuralVoice.preload(cfg.lang, (p) => neuralVoice.status(cfg.lang) !== "ready" && !ended && setStage("speaking", `${t("voiceload")}… ${p}%`));
+    }
+    const ready = await neuralVoice.whenReady(cfg.lang, 90000);
+    setStage("speaking", t("speaking"));
+    const ok = ready && !ended && (await neuralVoice.speak(say, cfg.level, r.mood, cfg.lang));
     if (!ok && synth && !ended) await speakText(say, cfg.lang, cfg.level, r.mood);
     av?.talk(false);
   }
@@ -265,7 +277,7 @@ async function submit(text) {
 const limitSec = () => (cfg.level === 5 ? 35 : cfg.level === 4 ? 70 : 0);
 function clearTimers() { clearTimeout(itimer); clearInterval(tick); $("tbar").classList.add("hidden"); }
 function startMic() {
-  cloudVoice.stop();
+  neuralVoice.stop();
   if (!dict || busy || ended) return;
   browserVoice.stop();
   try { dict.start(LOCALE[cfg.lang]); } catch { $("tip").textContent = t("micfail"); return; }
@@ -345,13 +357,13 @@ function start() {
   $("iv").style.setProperty("--c", p.c); $("lvchip").textContent = `${p.face} ${p.name}`;
   av?.destroy(); av = mountAvatar($("stagebox"), cfg.level);
   $("whoname").textContent = `${p.name} · ${t("interviewer")}`;
-  cloudVoice.unlock();
+  neuralVoice.unlock(); if (cfg.voice === "1" && neuralVoice.supported()) neuralVoice.preload(cfg.lang);
   uiMic(); drawDots(); show("iv"); startClock(); aiTurn();
 }
 $("setupform").onsubmit = (e) => { e.preventDefault(); start(); };
 $("stop").onclick = () => {
   if (listening) { clearTimers(); listening = false; uiMic(); dict.stop(); }
-  browserVoice.stop(); cloudVoice.stop(); ended = true;
+  browserVoice.stop(); neuralVoice.stop(); ended = true;
   if (!hist.some((h) => h.who === "me")) { show("home"); return; }
   evaluate();
 };
@@ -460,6 +472,18 @@ $("home-btn").onclick = () => { show("home"); $("setup").scrollIntoView(); };
 $("brandhome").onclick = (e) => { e.preventDefault(); show("home"); };
 ["voice", "lang"].forEach((id) => $(id).addEventListener("change", voiceNote));
 speechSynthesis?.addEventListener?.("voiceschanged", voiceNote);
-$("vtry").addEventListener("click", () => browserVoice.speak(sampleFor($("lang").value), level, "happy", LOCALE[$("lang").value] || "en-US"));
+$("vtry").addEventListener("click", async () => {
+  const lang = $("lang").value, text = sampleFor(lang), b = $("vtry");
+  neuralVoice.unlock(); neuralVoice.stop(); browserVoice.stop();
+  if (neuralVoice.supported() && neuralVoice.status(lang) !== "error") {
+    b.disabled = true;
+    if (neuralVoice.status(lang) !== "ready") { b.textContent = t("voiceload") + "…"; neuralVoice.preload(lang, (p) => { b.textContent = `${t("voiceload")}… ${p}%`; }); }
+    const ok = await neuralVoice.whenReady(lang, 120000);
+    b.disabled = false; b.textContent = t("voice.try"); voiceNote();
+    if (ok && (await neuralVoice.speak(text, level, "happy", lang))) return;
+  }
+  browserVoice.speak(text, level, "happy", LOCALE[lang] || "en-US");
+});
+$("setupform").addEventListener("focusin", () => { if ($("voice").value === "1" && neuralVoice.supported()) neuralVoice.preload($("lang").value, () => {}).then(voiceNote); }, { once: true });
 const sampleFor = (lang) => ({ en: "Hi! Great to meet you. So, tell me a little about yourself.", uk: "Привіт! Дуже приємно познайомитись. Розкажіть, будь ласка, трохи про себе.", pl: "Cześć! Miło cię poznać. Opowiedz mi trochę o sobie.", de: "Hallo! Schön, Sie kennenzulernen. Erzählen Sie mir ein bisschen über sich.", es: "¡Hola! Encantado de conocerte. Cuéntame un poco sobre ti.", fr: "Bonjour ! Ravi de vous rencontrer. Parlez-moi un peu de vous." }[lang] || "Hi!");
 voiceNote();

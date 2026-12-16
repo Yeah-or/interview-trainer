@@ -1,73 +1,125 @@
-// Human-sounding interviewer voices. The server (/api/tts) asks OpenAI's Realtime model to perform
-// each line as the character, in the right emotion, and streams raw PCM16 24 kHz back; this file
-// plays it as it arrives so speech starts quickly.
+// Interviewer voices, all free and running in the visitor's browser (no keys, no server):
+//  - Ukrainian: liltts (Apache-2.0 code, MIT weights): 2 base voices made into 5 characters with pitch and
+//    pace, plus 12 emotion styles driven by the mood the AI picks for each line.
+//  - English and the other interview languages: Supertonic 3 (OpenRAIL-M): 10 preset voices.
+//  - Fallback: the best voice built into the browser / OS.
 
-let ctx = null, job = null, broken = false;
+const MOODS_TO_STYLE = { // liltts style tag and strength for each mood
+  happy: ["happy", 0.8], satisfied: ["happy", 0.6], encouraging: ["happy", 0.6], excited: ["excited", 1], impressed: ["excited", 0.8],
+  laughing: ["laughing", 1], curious: ["curious", 1], thinking: ["thoughtful", 0.9], skeptical: ["thoughtful", 0.7], confused: ["curious", 0.8],
+  unimpressed: ["sad", 0.4], bored: ["sad", 0.6], tired: ["sad", 0.8], impatient: ["annoyed", 0.8], annoyed: ["annoyed", 1],
+  angry: ["angry", 1], disgusted: ["angry", 0.8], furious: ["shouting", 0.9], rage: ["shouting", 1.2],
+  sarcastic: ["sarcastic", 1], mocking: ["sarcastic", 1.1], smug: ["sarcastic", 0.8], shocked: ["surprised", 1],
+};
+// voice 0 = Siren (female), 1 = Boyd (male); pitch in natural-log units, about 0.058 per semitone
+const LIL_CAST = {
+  1: { voice: 1, pitch: 0.12, range: 1.25, speed: 1.08 },  // Sunny Sam: younger, brighter, bouncy
+  2: { voice: 0, pitch: 0, range: 1, speed: 1 },            // Polite Pat
+  3: { voice: 0, pitch: 0.07, range: 1.2, speed: 1.06 },    // Curious Kim: a bit higher and livelier
+  4: { voice: 1, pitch: -0.12, range: 0.75, speed: 0.9 },   // Grumpy Greg: lower, flatter, slower
+  5: { voice: 1, pitch: -0.05, range: 1.35, speed: 1.05 },  // Boss From Hell: big swings
+};
+const ST_CAST = { 1: { voice: "M2", speed: 1.12 }, 2: { voice: "F1", speed: 1.05 }, 3: { voice: "F3", speed: 1.1 }, 4: { voice: "M4", speed: 0.92 }, 5: { voice: "M5", speed: 1.08 } };
+const MOOD_SPEED = { excited: 1.08, laughing: 1.05, impatient: 1.1, annoyed: 1.05, angry: 1.05, furious: 1.1, rage: 1.12, bored: 0.9, tired: 0.88, thinking: 0.94, smug: 0.94 };
+const ST_TAG = { laughing: "<laugh>", mocking: "<laugh>", tired: "<sigh>", bored: "<sigh>", unimpressed: "<sigh>", thinking: "<breath>" };
 
+let actx = null;
 function audio() {
-  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === "suspended") ctx.resume();
-  return ctx;
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === "suspended") actx.resume();
+  return actx;
 }
 
-function playPCM(j, bytes) {
-  // bytes: Uint8Array of little-endian int16 samples (even length)
-  const c = audio(), n = bytes.length >> 1, f = new Float32Array(n), dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-  for (let i = 0; i < n; i++) f[i] = dv.getInt16(i * 2, true) / 32768;
-  const buf = c.createBuffer(1, n, j.sr); buf.copyToChannel(f, 0);
-  const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination);
-  const at = Math.max(c.currentTime + 0.05, j.until);
-  src.start(at); j.until = at + buf.duration; j.srcs.push(src); j.pending++;
-  src.onended = () => { j.pending--; if (j.received && j.pending <= 0) j.finish(); };
+function makeEngine(kind) {
+  const e = { kind, worker: null, status: "idle", pct: 0, ready: null, listeners: new Set(), styles: [] };
+  e.start = () => {
+    if (e.worker) return e.ready;
+    e.status = "loading";
+    e.worker = kind === "lil" ? new Worker(new URL("./tts/liltts/worker.js", import.meta.url))
+      : new Worker(new URL("./tts/supertonic-worker.js", import.meta.url), { type: "module" });
+    e.ready = new Promise((ok) => {
+      e.worker.onmessage = ({ data }) => {
+        if (data.type === "stage" && data.key === "model" && data.total) { e.pct = Math.min(99, Math.round(((data.received || 0) / data.total) * 100)); e.listeners.forEach((f) => f(e.pct)); return; }
+        if (data.type === "progress") { e.pct = data.pct; e.listeners.forEach((f) => f(e.pct)); return; }
+        if (data.type === "ready") { e.status = "ready"; e.styles = data.styles || []; ok(true); return; }
+        if (data.type === "error" && data.id === undefined) { e.status = "error"; ok(false); return; }
+        job?.onMessage(e, data);
+      };
+      e.worker.onerror = () => { e.status = "error"; ok(false); job?.fail(); };
+      e.worker.postMessage({ type: "load" });
+    });
+    return e.ready;
+  };
+  return e;
 }
+const engines = { lil: makeEngine("lil"), st: makeEngine("st") };
+const engineFor = (lang) => (lang === "uk" ? engines.lil : engines.st);
 
-export const cloudVoice = {
-  get available() { return !broken; },
+let job = null, seq = 0;
+
+export const neuralVoice = {
+  supported: () => typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && !!(window.AudioContext || window.webkitAudioContext),
+  status: (lang) => engineFor(lang).status,
   unlock() { try { audio(); } catch {} },
-  // resolves true when the line was spoken, false if the server voice is unavailable
-  async speak(text, level, mood, lang, onStart) {
+  preload(lang, progress) {
+    const e = engineFor(lang);
+    if (progress) e.listeners.add(progress);
+    return e.start();
+  },
+  async whenReady(lang, ms) {
+    const e = engineFor(lang);
+    e.start();
+    return Promise.race([e.ready, new Promise((r) => setTimeout(() => r(false), ms))]);
+  },
+  // resolves true once the line has been played, false if the neural voice could not speak it
+  speak(text, level, mood, lang, onStart) {
     this.stop();
-    if (broken) return false;
-    const ac = new AbortController();
-    const j = (job = { ac, srcs: [], pending: 0, until: 0, sr: 24000, received: false, done: null });
-    const finished = new Promise((ok) => (j.finish = () => { if (job === j) job = null; ok(); }));
-    let res;
-    try {
-      res = await fetch("/api/tts", {
-        method: "POST", signal: ac.signal,
-        headers: { "content-type": "application/json", "x-access-code": localStorage.getItem("it-code") || "" },
-        body: JSON.stringify({ text, level, mood, lang }),
-      });
-    } catch { if (job === j) job = null; return ac.signal.aborted; }
-    if (!res.ok || !res.body) {
-      let e = null; try { e = (await res.json()).error; } catch {}
-      if (e === "tts_key" || res.status === 404) broken = true; // no voice key on the server: use the browser voice from now on
-      if (job === j) job = null; return false;
-    }
-    j.sr = +res.headers.get("x-sample-rate") || 24000;
-    const reader = res.body.getReader();
-    let carry = null, started = false;
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done || job !== j) break;
-        let bytes = value;
-        if (carry) { const m = new Uint8Array(carry.length + value.length); m.set(carry); m.set(value, carry.length); bytes = m; carry = null; }
-        if (bytes.length & 1) { carry = bytes.slice(-1); bytes = bytes.subarray(0, bytes.length - 1); }
-        if (bytes.length) { playPCM(j, bytes); if (!started) { started = true; onStart?.(); } }
+    const e = engineFor(lang);
+    if (e.status !== "ready") return Promise.resolve(false);
+    const id = ++seq, c = audio();
+    return new Promise((resolve) => {
+      let until = 0, pending = 0, received = false, started = false, finished = false;
+      const srcs = [];
+      const end = (ok) => { if (finished) return; finished = true; if (job?.id === id) job = null; resolve(ok); };
+      const play = (pcm, sr) => {
+        const buf = c.createBuffer(1, pcm.length, sr); buf.copyToChannel(pcm, 0);
+        const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
+        const at = Math.max(c.currentTime + 0.04, until); s.start(at); until = at + buf.duration + 0.12; // small breath between sentences
+        srcs.push(s); pending++;
+        if (!started) { started = true; onStart?.(); }
+        s.onended = () => { pending--; if (received && pending <= 0) end(true); };
+      };
+      job = {
+        id, srcs,
+        onMessage(from, d) {
+          if (from !== e || d.id !== id) return;
+          if (d.type === "sentence" || d.type === "chunk") play(d.audio || d.pcm, d.sampleRate || d.sr);
+          else if (d.type === "done") {
+            received = true;
+            if (pending <= 0) end(started);
+            else setTimeout(() => end(true), (until - c.currentTime) * 1000 + 1500); // audio suspended or onended lost
+          }
+          else if (d.type === "error" || d.type === "fail") end(started);
+        },
+        fail() { end(started); },
+        stop() { srcs.forEach((s) => { try { s.stop(); } catch {} }); end(true); },
+      };
+      if (e.kind === "lil") {
+        const cast = LIL_CAST[level] || LIL_CAST[2], [tag, strength] = MOODS_TO_STYLE[mood] || [null, 1];
+        const style = tag ? e.styles.indexOf(tag) + 1 : 0;
+        e.worker.postMessage({ type: "speak", id, text, voice: cast.voice, pitch: cast.pitch, range: cast.range,
+          speed: cast.speed * (MOOD_SPEED[mood] || 1), style: Math.max(0, style), strength });
+      } else {
+        const cast = ST_CAST[level] || ST_CAST[2];
+        e.worker.postMessage({ type: "say", id, lang, voice: cast.voice, steps: 5, speed: cast.speed * (MOOD_SPEED[mood] || 1),
+          text: (ST_TAG[mood] && Math.random() < 0.6 ? ST_TAG[mood] + " " : "") + text });
       }
-    } catch { /* aborted */ }
-    j.received = true;
-    if (!started) { if (job === j) job = null; return ac.signal.aborted; }
-    if (j.pending <= 0) j.finish();
-    await finished;
-    return true;
+    });
   },
   stop() {
-    const j = job; if (!j) return;
-    job = null; j.ac.abort();
-    j.srcs.forEach((s) => { try { s.stop(); } catch {} });
-    j.finish?.();
+    engines.st.worker?.postMessage({ type: "stop" });
+    job?.stop();
+    job = null;
   },
 };
 
