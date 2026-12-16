@@ -224,12 +224,13 @@ function showErr(msg) { $("errtxt").textContent = msg; $("err").classList.remove
 $("retry").onclick = () => { $("err").classList.add("hidden"); aiTurn(); };
 
 function showSaid(say) { $("said").textContent = say; $("said").classList.remove("new"); void $("said").offsetWidth; $("said").classList.add("new"); }
-async function aiTurn() {
+async function aiTurn(pre) {
   busy = true; setStage("thinking", t("thinking")); av?.think(true); $("mic").disabled = true; $("err").classList.add("hidden");
   let r;
-  try { r = await api("turn"); }
+  try { r = await (pre || api("turn")); }
   catch (e) { setStage("", ""); showErr(errText(e)); busy = false; $("mic").disabled = false; return; }
   const say = String(r?.say || "…");
+  const voiceText = String(r?.spoken || "").trim() || say; // foreign words spelled out for the speech engine
   hist.push({ who: "ai", text: say });
   addMsg("ai", say); drawDots();
   av?.think(false); av?.mood(r.mood);
@@ -241,11 +242,11 @@ async function aiTurn() {
     }
     const ready = await neuralVoice.whenReady(cfg.lang, 90000);
     setStage("speaking", t("speaking"));
-    const ok = ready && !ended && (await neuralVoice.speak(say, cfg.level, r.mood, cfg.lang));
-    if (!ok && synth && !ended) await speakText(say, cfg.lang, cfg.level, r.mood);
+    const ok = ready && !ended && (await neuralVoice.speak(voiceText, cfg.level, r.mood, cfg.lang));
+    if (!ok && synth && !ended) await speakText(voiceText, cfg.lang, cfg.level, r.mood);
     av?.talk(false);
   }
-  else if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); av?.talk(true); await speakText(say, cfg.lang, cfg.level, r.mood); av?.talk(false); }
+  else if (cfg.voice === "1" && synth) { setStage("speaking", t("speaking")); showSaid(say); av?.talk(true); await speakText(voiceText, cfg.lang, cfg.level, r.mood); av?.talk(false); }
   else { setStage("", ""); showSaid(say); const a0 = av; a0?.talk(true); setTimeout(() => a0?.talk(false), Math.min(6000, 600 + say.split(/\s+/).length * 230)); }
   busy = false; $("mic").disabled = false;
   if (r.end || aiTurns() > cfg.count) { ended = true; setStage("", t("finished")); setTimeout(evaluate, 1200); return; }
@@ -357,13 +358,50 @@ function start() {
   $("iv").style.setProperty("--c", p.c); $("lvchip").textContent = `${p.face} ${p.name}`;
   av?.destroy(); av = mountAvatar($("stagebox"), cfg.level);
   $("whoname").textContent = `${p.name} · ${t("interviewer")}`;
-  neuralVoice.unlock(); if (cfg.voice === "1" && neuralVoice.supported()) neuralVoice.preload(cfg.lang);
-  uiMic(); drawDots(); show("iv"); startClock(); aiTurn();
+  neuralVoice.unlock();
+  $("selfname").textContent = t("conn.you");
+  uiMic(); drawDots(); show("iv"); connect();
+}
+
+/* ---------- the "video call" connecting screen: the call starts once the voice is ready and the first line is in ---------- */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let connecting = 0;
+async function connect() {
+  const id = ++connecting, p = P(cfg.level), ov = $("connect");
+  $("cnface").textContent = p.face; $("cnname").textContent = t("conn.calling")(p.name);
+  ov.classList.remove("hidden", "camon"); $("mic").disabled = true; $("clock").textContent = "00:00"; setStage("", "");
+  const first = api("turn"); first.catch(() => {});                       // the first line is written meanwhile
+  const voiceOn = cfg.voice === "1" && neuralVoice.supported() && neuralVoice.status(cfg.lang) !== "error";
+  let pct = voiceOn && neuralVoice.status(cfg.lang) !== "ready" ? 0 : 100;
+  const voiceReady = voiceOn ? neuralVoice.preload(cfg.lang, (x) => { pct = x; }) : Promise.resolve(true);
+  const lines = [...t("conn.lines")].sort(() => Math.random() - 0.5), own = [...t("conn.p")[cfg.level - 1]].sort(() => Math.random() - 0.5);
+  const queue = [lines[0], own[0], lines[1], own[1], lines[2], own[2], lines[3], own[3], ...lines.slice(4)];
+  let k = 0, done = false;
+  const say = (txt) => { const l = $("cnline"); l.textContent = txt; l.classList.remove("swap"); void l.offsetWidth; l.classList.add("swap"); };
+  say(queue[k++]);
+  const started = Date.now();
+  const rot = setInterval(() => { if (id !== connecting) return clearInterval(rot); say(k < queue.length ? queue[k++] : t("conn.wait")); }, 1700);
+  const bar = setInterval(() => {
+    if (id !== connecting) return clearInterval(bar);
+    const timeShare = Math.min(1, (Date.now() - started) / 5000);
+    const shown = done ? 100 : Math.min(97, Math.round(voiceOn && pct < 100 ? pct * 0.9 + timeShare * 7 : timeShare * 97));
+    $("cnfill").style.width = shown + "%";
+    $("cnsub").textContent = voiceOn ? (neuralVoice.status(cfg.lang) === "ready" ? t("conn.voiceok") : pct >= 99 ? t("conn.voicetune") : t("conn.voice")(pct)) : "";
+  }, 200);
+  await Promise.all([Promise.race([voiceReady, sleep(90000)]), sleep(5200), first.catch(() => null)]);
+  if (id !== connecting || ended) return;
+  done = true; clearInterval(rot); say(t("conn.camon")); $("cnfill").style.width = "100%";
+  await sleep(900);
+  if (id !== connecting || ended) return;
+  clearInterval(bar);
+  ov.classList.add("camon"); $("who").classList.remove("camfocus"); void $("who").offsetWidth; $("who").classList.add("camfocus");
+  setTimeout(() => ov.classList.add("hidden"), 550);
+  startClock(); aiTurn(first);
 }
 $("setupform").onsubmit = (e) => { e.preventDefault(); start(); };
 $("stop").onclick = () => {
   if (listening) { clearTimers(); listening = false; uiMic(); dict.stop(); }
-  browserVoice.stop(); neuralVoice.stop(); ended = true;
+  browserVoice.stop(); neuralVoice.stop(); ended = true; connecting++;
   if (!hist.some((h) => h.who === "me")) { show("home"); return; }
   evaluate();
 };

@@ -56,6 +56,15 @@ export const UI = {
     went: "What went well 🌟", work: "Level-up ideas 🛠️", stronger: "A stronger answer 💡", phrases: "Phrases to steal 🗣️", yousaid: "You said", tryinstead: "Try this instead",
     hist: (n, best, last) => `${n} interview${n > 1 ? "s" : ""} · best ${best} · last ${last}`,
     err: { code_required: "Need the secret code first 🔑 Enter it on the setup page.", rate_limited: "Whoa, too fast! Wait a moment and try again ⏳", server_key: "The trainer isn't set up yet. Ping its owner 🛠️", refusal: "The AI skipped that one. Try again?", upstream: "The AI is napping 😴 Try again in a minute.", net: "Can't reach the server. Check your internet 📡", other: "Oops, something went wrong 🙈" },
+    "conn.calling": (n) => `Calling ${n}…`, "conn.you": "You", "conn.camoff": "camera off", "conn.camon": "📷 Camera on. Smile!",
+    "conn.voice": (p) => `Warming up the voice… ${p}%`, "conn.voiceok": "Voice ready ✓", "conn.voicetune": "Tuning the voice to the room acoustics… 🎚️", "conn.wait": "Almost there…",
+    "conn.lines": ["Connecting to the meeting room…", "Checking your internet. Looks fine. Probably.", "Testing the microphone… one, two, three 🎙️", "Adjusting the camera angle… 📷", "Turning off the potato filter 🥔", "Unmuting. Unmuting again. Okay, now unmuted.", "Looking for the “Share screen” button…", "Lighting check: ring light ON 💡"],
+    "conn.p": [
+      ["Sam is wiping coffee off the webcam ☕", "Sam picked the “beach” background 🏖️", "Sam: “Can you hear me? Can you hear me now?”", "Sam is doing a little warm-up dance 🕺"],
+      ["Pat is closing 37 browser tabs", "Pat is straightening the plant in the background 🪴", "Pat is opening your CV in a neat PDF", "Pat is checking the agenda, point by point"],
+      ["Kim is drawing a chart about you on the whiteboard 📈", "Kim is testing the mic: “one, two, but why?”", "Kim is sharpening three pencils ✏️", "Kim prepared 48 follow-up questions"],
+      ["Greg is looking for his coffee ☕", "Greg pressed the wrong button. Twice.", "Greg is muttering something about Mondays", "Greg: “Is this thing even on?”"],
+      ["The Boss is keeping you waiting on purpose 😈", "The Boss is finishing a call with his yacht dealer 🛥️", "The Boss set the lighting to “interrogation”", "The Boss is polishing the #1 BOSS trophy 🏆"]],
     personas: [
       { name: "Sunny Sam", vibe: "Golden retriever energy", d: "Cheers for every answer. Perfect first try." },
       { name: "Polite Pat", vibe: "Normal human", d: "A regular interview with sensible follow-ups." },
@@ -121,6 +130,15 @@ export const UI = {
     went: "Що вийшло 🌟", work: "Що підтягнути 🛠️", stronger: "Сильніша відповідь 💡", phrases: "Фрази, які варто вкрасти 🗣️", yousaid: "Ти сказав", tryinstead: "Спробуй так",
     hist: (n, best, last) => `Співбесід: ${n} · найкраща ${best} · остання ${last}`,
     err: { code_required: "Спершу потрібен секретний код 🔑 Введи його в налаштуваннях.", rate_limited: "Ого, швидко! Зачекай хвилинку ⏳", server_key: "Тренажер ще не налаштований. Напиши власнику 🛠️", refusal: "AI пропустив цю відповідь. Ще раз?", upstream: "AI задрімав 😴 Спробуй за хвилину.", net: "Немає зв'язку з сервером. Перевір інтернет 📡", other: "Ой, щось пішло не так 🙈" },
+    "conn.calling": (n) => `Дзвонимо: ${n}…`, "conn.you": "Ви", "conn.camoff": "камера вимкнена", "conn.camon": "📷 Камера увімкнена. Усміхніться!",
+    "conn.voice": (p) => `Розігріваємо голос… ${p}%`, "conn.voiceok": "Голос готовий ✓", "conn.voicetune": "Підлаштовуємо голос під акустику кімнати… 🎚️", "conn.wait": "Майже все…",
+    "conn.lines": ["Підключаємось до кімнати зустрічі…", "Перевіряємо інтернет. Наче норм. Мабуть.", "Тестуємо мікрофон… раз, два, три 🎙️", "Налаштовуємо кут камери… 📷", "Вимикаємо фільтр «картоплина» 🥔", "Вмикаємо звук. Ще раз вмикаємо звук. Ок, увімкнено.", "Шукаємо кнопку «Поділитися екраном»…", "Перевірка світла: кільцева лампа УВІМК 💡"],
+    "conn.p": [
+      ["Сем витирає каву з вебкамери ☕", "Сем обрав фон «пляж» 🏖️", "Сем: «Мене чути? А зараз чути?»", "Сем робить коротку розминку-танець 🕺"],
+      ["Пет закриває 37 вкладок браузера", "Пет поправляє вазон на фоні 🪴", "Пет відкриває ваше резюме в акуратному PDF", "Пет звіряє порядок денний, пункт за пунктом"],
+      ["Кім малює графік про вас на дошці 📈", "Кім тестує мікрофон: «раз, два, а чому?»", "Кім гострить три олівці ✏️", "Кім підготувала 48 уточнювальних запитань"],
+      ["Грег шукає свою каву ☕", "Грег натиснув не ту кнопку. Двічі.", "Грег бурмоче щось про понеділки", "Грег: «Воно взагалі працює?»"],
+      ["Бос навмисно змушує вас чекати 😈", "Бос закінчує дзвінок із продавцем яхт 🛥️", "Бос увімкнув світло в режимі «допит»", "Бос натирає кубок #1 BOSS 🏆"]],
     personas: [
       { name: "Сонячний Сем", vibe: "Енергія ретривера", d: "Радіє кожній відповіді. Ідеально для першого разу." },
       { name: "Ввічлива Пат", vibe: "Звичайна людина", d: "Звичайна співбесіда з логічними уточненнями." },

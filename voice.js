@@ -12,6 +12,8 @@ const MOODS_TO_STYLE = { // liltts style tag and strength for each mood
   sarcastic: ["sarcastic", 1], mocking: ["sarcastic", 1.1], smug: ["sarcastic", 0.8], shocked: ["surprised", 1],
 };
 // voice 0 = Siren (female), 1 = Boyd (male); pitch in natural-log units, about 0.058 per semitone
+// a light default colour per character, used when the mood itself is neutral
+const LIL_DEFAULT = { 1: ["happy", 0.6], 2: null, 3: ["curious", 0.5], 4: ["sad", 0.5], 5: ["sarcastic", 0.7] };
 const LIL_CAST = {
   1: { voice: 1, pitch: 0.12, range: 1.25, speed: 1.08 },  // Sunny Sam: younger, brighter, bouncy
   2: { voice: 0, pitch: 0, range: 1, speed: 1 },            // Polite Pat
@@ -20,8 +22,21 @@ const LIL_CAST = {
   5: { voice: 1, pitch: -0.05, range: 1.35, speed: 1.05 },  // Boss From Hell: big swings
 };
 const ST_CAST = { 1: { voice: "M2", speed: 1.12 }, 2: { voice: "F1", speed: 1.05 }, 3: { voice: "F3", speed: 1.1 }, 4: { voice: "M4", speed: 0.92 }, 5: { voice: "M5", speed: 1.08 } };
-const MOOD_SPEED = { excited: 1.08, laughing: 1.05, impatient: 1.1, annoyed: 1.05, angry: 1.05, furious: 1.1, rage: 1.12, bored: 0.9, tired: 0.88, thinking: 0.94, smug: 0.94 };
-const ST_TAG = { laughing: "<laugh>", mocking: "<laugh>", tired: "<sigh>", bored: "<sigh>", unimpressed: "<sigh>", thinking: "<breath>" };
+const MOOD_SPEED = { excited: 1.12, happy: 1.05, laughing: 1.06, impressed: 1.04, impatient: 1.15, annoyed: 1.08, angry: 1.08, furious: 1.14, rage: 1.18, shocked: 1.08, bored: 0.86, tired: 0.84, thinking: 0.92, smug: 0.9, sarcastic: 0.95 };
+const ST_TAG = { laughing: "<laugh>", mocking: "<laugh>", smug: "<laugh>", tired: "<sigh>", bored: "<sigh>", unimpressed: "<sigh>", annoyed: "<sigh>", thinking: "<breath>", shocked: "<breath>", impatient: "<sigh>" };
+
+// Safety net for Ukrainian: common English words the AI may leave in Latin letters, written as they are said.
+const UK_SAY = { qa: "к'ю-ей", jira: "джира", python: "пайтон", javascript: "джаваскрипт", typescript: "тайпскрипт", java: "джава", react: "ріакт",
+  sql: "ес-к'ю-ел", api: "ей-пі-ай", git: "гіт", github: "гітхаб", figma: "фігма", excel: "ексель", google: "гугл", linkedin: "лінкедін",
+  agile: "еджайл", scrum: "скрам", kanban: "канбан", devops: "девопс", frontend: "фронтенд", backend: "бекенд", fullstack: "фулстек",
+  ux: "ю-ікс", ui: "ю-ай", hr: "ейч-ар", cv: "сі-ві", it: "ай-ті", ai: "ей-ай", ml: "ем-ел", ci: "сі-ай", cd: "сі-ді", aws: "ей-дабл-ю-ес",
+  docker: "докер", kubernetes: "кубернетіс", node: "ноуд", postman: "постмен", selenium: "селеніум", cypress: "сайпрес", testrail: "тестрейл",
+  slack: "слек", zoom: "зум", notion: "ноушн", trello: "трелло", deadline: "дедлайн", feedback: "фідбек", startup: "стартап",
+  junior: "джуніор", middle: "мідл", senior: "сеньйор", lead: "лід", manager: "менеджер", product: "продакт", project: "проджект",
+  team: "тім", soft: "софт", hard: "хард", skills: "скілз", ok: "окей", okay: "окей", email: "імейл", online: "онлайн", offline: "офлайн" };
+function ukSpeakable(text) {
+  return text.replace(/[A-Za-z][A-Za-z+#.]*[A-Za-z+#]|[A-Za-z]/g, (w) => UK_SAY[w.toLowerCase()] ?? (/^[A-Z]{2,5}$/.test(w) ? w.split("").join("-") : w));
+}
 
 let actx = null;
 function audio() {
@@ -84,7 +99,7 @@ export const neuralVoice = {
       const play = (pcm, sr) => {
         const buf = c.createBuffer(1, pcm.length, sr); buf.copyToChannel(pcm, 0);
         const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
-        const at = Math.max(c.currentTime + 0.04, until); s.start(at); until = at + buf.duration + 0.12; // small breath between sentences
+        const at = Math.max(c.currentTime + 0.04, until); s.start(at); until = at + buf.duration + (e.kind === "st" ? 0.04 : 0.1); // small breath between sentences
         srcs.push(s); pending++;
         if (!started) { started = true; onStart?.(); }
         s.onended = () => { pending--; if (received && pending <= 0) end(true); };
@@ -105,14 +120,17 @@ export const neuralVoice = {
         stop() { srcs.forEach((s) => { try { s.stop(); } catch {} }); end(true); },
       };
       if (e.kind === "lil") {
-        const cast = LIL_CAST[level] || LIL_CAST[2], [tag, strength] = MOODS_TO_STYLE[mood] || [null, 1];
+        const cast = LIL_CAST[level] || LIL_CAST[2];
+        const [tag, base] = MOODS_TO_STYLE[mood] || LIL_DEFAULT[level] || [null, 1];
+        const strength = Math.min(1.4, base * 1.2); // a bit stronger than the recordings: livelier
+        text = ukSpeakable(text);
         const style = tag ? e.styles.indexOf(tag) + 1 : 0;
         e.worker.postMessage({ type: "speak", id, text, voice: cast.voice, pitch: cast.pitch, range: cast.range,
           speed: cast.speed * (MOOD_SPEED[mood] || 1), style: Math.max(0, style), strength });
       } else {
         const cast = ST_CAST[level] || ST_CAST[2];
-        e.worker.postMessage({ type: "say", id, lang, voice: cast.voice, steps: 5, speed: cast.speed * (MOOD_SPEED[mood] || 1),
-          text: (ST_TAG[mood] && Math.random() < 0.6 ? ST_TAG[mood] + " " : "") + text });
+        e.worker.postMessage({ type: "say", id, lang, voice: cast.voice, steps: 3, speed: cast.speed * (MOOD_SPEED[mood] || 1),
+          text: (ST_TAG[mood] ? ST_TAG[mood] + " " : "") + text });
       }
     });
   },

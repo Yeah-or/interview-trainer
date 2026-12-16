@@ -109,14 +109,20 @@ async function synth(text, lang, st, speed, steps) {
   return { pcm: Float32Array.from(wav.subarray ? wav.subarray(0, Math.min(wav.length, wavLen)) : wav), sr };
 }
 
-// Sentences, with very short ones merged into the next so each chunk has some melody to work with.
+// Sentences, with very short ones merged into the next so each chunk has some melody. The first chunk is cut at
+// its first comma when it is long, so the voice starts sooner; later long sentences are cut at commas too.
 function sentences(text) {
   const parts = String(text).replace(/\s+/g, " ").trim().match(/[^.!?…]+(?:[.!?…]+["'»”)]*|$)\s*/g) || [text];
   const out = [];
   for (const p of parts.map((x) => x.trim()).filter(Boolean)) {
     if (out.length && out[out.length - 1].length < 18) out[out.length - 1] += " " + p; else out.push(p);
   }
-  return out;
+  const cut = (s, limit) => {
+    if (s.length <= limit) return [s];
+    const m = s.slice(18).search(/[,;:—–-]\s/);
+    return m < 0 || m + 20 > s.length - 12 ? [s] : [s.slice(0, m + 19).trim(), s.slice(m + 19).trim()];
+  };
+  return out.flatMap((s, i) => (i === 0 ? cut(s, 50) : cut(s, 120)));
 }
 
 async function say({ id, text, lang, voice, speed, steps }) {
