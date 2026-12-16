@@ -4,7 +4,7 @@ An AI interview trainer.
 
 A friendly, judgement-free place to practice job interviews out loud with an AI interviewer. It listens, follows up on what you actually say and, at the end, scores you out of 100 with kind, specific tips.
 
-**Live:** https://interview-trainer-sigma-wheat.vercel.app/
+**Live:** https://sweatypalms.vercel.app/
 
 ## Features
 
